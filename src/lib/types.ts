@@ -1,3 +1,5 @@
+import type { CampaignSettings, Color, Heel, MatType, Pattern, PricingSettings } from "./pricing";
+
 export type Category = {
   id: string;
   parent_id: string | null;
@@ -10,7 +12,7 @@ export type Category = {
   product_count?: number;
 };
 
-export type ProductImage = { id?: string; url: string; alt: string | null; width?: number | null; height?: number | null; sort?: number };
+export type ProductImage = { id?: string; url: string; alt: string | null; width?: number | null; height?: number | null; sort?: number; kind?: "paspas" | "arac"; color?: Color | null; mat_type?: MatType | null };
 
 export type ProductCardData = {
   id: string;
@@ -22,6 +24,8 @@ export type ProductCardData = {
   is_bestseller: boolean;
   created_at: string;
   image: ProductImage | null;
+  custom_price: number | null;
+  mat_types: MatType[];
 };
 
 export type Variant = {
@@ -54,6 +58,11 @@ export type Product = ProductCardData & {
   images: ProductImage[];
   variants: Variant[];
   fitments: Fitment[];
+  pattern: Pattern | null;
+  colors: Color[];
+  heels: Heel[];
+  /** Aynı araç ve yıl için diğer desenler */
+  siblings: { slug: string; pattern: Pattern }[];
 };
 
 export type Banner = {
@@ -82,10 +91,13 @@ export type Review = {
 export type VehicleBrand = { id: string; slug: string; name: string; models: { id: string; slug: string; name: string; years: number[] }[] };
 
 export type Settings = {
+  cached_at?: number;
   announcement: { enabled: boolean; text: string; url?: string };
   contact: { whatsapp: string; phone: string; email: string; address: string; hours: string };
   social: { instagram?: string; tiktok?: string; youtube?: string };
   advantages: { icon: string; title: string; text: string }[];
+  pricing: PricingSettings;
+  campaign: CampaignSettings;
 };
 
 export type CatalogQuery = {
@@ -100,4 +112,8 @@ export type CatalogQuery = {
   stok?: string;
   sirala?: string;
   sayfa?: string;
+  desen?: string;
+  renk?: string;
+  topuk?: string;
+  tip?: string;
 };

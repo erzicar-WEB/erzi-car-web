@@ -7,6 +7,8 @@ import { Gallery } from "@/components/shop/gallery";
 import { Shelf, ShelfSkeleton } from "@/components/shop/shelf";
 import { ReviewForm } from "@/components/shop/review-form";
 import { Stars } from "@/components/shop/stars";
+import { VariantProvider } from "@/components/shop/variant-context";
+import { featureList, startingPrice } from "@/lib/pricing";
 import { getAllProductSlugs, getProduct, getRelated, getReviews, getSettings } from "@/lib/data";
 import { isInStock, yearsLabel } from "@/lib/format";
 import { SITE_URL } from "@/lib/supabase/env";
@@ -31,7 +33,7 @@ export async function generateMetadata(props: PageProps<"/urun/[slug]">): Promis
   };
 }
 
-function ProductJsonLd({ p, reviews }: { p: Product; reviews: { rating: number }[] }) {
+function ProductJsonLd({ p, reviews, price }: { p: Product; reviews: { rating: number }[]; price: number }) {
   const data: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -45,7 +47,7 @@ function ProductJsonLd({ p, reviews }: { p: Product; reviews: { rating: number }
       "@type": "Offer",
       url: `${SITE_URL}/urun/${p.slug}`,
       priceCurrency: "TRY",
-      price: p.price.toFixed(2),
+      price: price.toFixed(2),
       availability: isInStock(p.stock) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
     },
@@ -75,11 +77,13 @@ async function ProductDetail(props: PageProps<"/urun/[slug]">) {
   const p = await getProduct(slug);
   if (!p) notFound();
   const [settings, reviews] = await Promise.all([getSettings(), getReviews(p.id, 20)]);
+  const start = startingPrice(p, settings.pricing, settings.campaign, settings.cached_at ?? 0).price;
+  const features = p.pattern ? featureList(p.pattern, p.mat_types) : p.specs ?? [];
   const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
 
   return (
     <>
-      <ProductJsonLd p={p} reviews={reviews} />
+      {p.price > 0 ? <ProductJsonLd p={p} reviews={reviews} price={start} /> : null}
       <div className="container-x pt-4 sm:pt-8">
         <nav aria-label="Konum" className="mb-4 line-clamp-1 text-[13px] text-muted">
           <Link href="/" className="hover:text-ink">Ana Sayfa</Link>
@@ -93,6 +97,7 @@ async function ProductDetail(props: PageProps<"/urun/[slug]">) {
           <span className="text-ink">{p.name}</span>
         </nav>
 
+        <VariantProvider initial={{ color: p.colors[0] ?? "siyah", heel: p.heels[0] ?? "plastik", mat: p.mat_types[0] ?? "standart" }}>
         <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
           <div className="-mx-5 sm:mx-0 lg:sticky lg:top-24 lg:self-start">
             <Gallery images={p.images} name={p.name} videoUrl={p.video_url} />
@@ -128,11 +133,11 @@ async function ProductDetail(props: PageProps<"/urun/[slug]">) {
               </section>
             ) : null}
 
-            {p.specs?.length ? (
+            {features.length ? (
               <section className="mt-10" aria-labelledby="ozellikler">
                 <h2 id="ozellikler" className="mb-3 text-[17px] font-semibold">Özellikler</h2>
                 <dl className="divide-y divide-line rounded-[var(--radius-card)] bg-surface">
-                  {p.specs.map((s) => (
+                  {features.map((s) => (
                     <div key={s.label} className="flex justify-between gap-4 px-4 py-3 text-[15px]">
                       <dt className="text-muted-2">{s.label}</dt>
                       <dd className="text-right font-medium">{s.value}</dd>
@@ -150,6 +155,8 @@ async function ProductDetail(props: PageProps<"/urun/[slug]">) {
             ) : null}
           </div>
         </div>
+
+        </VariantProvider>
 
         <section id="degerlendirmeler" className="scroll-mt-24 border-t border-line py-12" aria-labelledby="yorum-baslik">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">

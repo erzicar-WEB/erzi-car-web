@@ -12,14 +12,20 @@ export default async function AdminProducts(props: PageProps<"/admin/urunler">) 
   const { db } = await requireAdmin();
   let query = db
     .from("products")
-    .select("id, slug, name, price, compare_at_price, stock, is_active, is_featured, is_bestseller, category_id, product_images(url, sort, kind)")
+    .select("id, slug, name, price, custom_price, pattern, colors, mat_types, review_note, stock, is_active, is_featured, is_bestseller, category_id, product_images(url, sort, kind)")
     .order("sort")
     .order("created_at", { ascending: false })
     .limit(1000);
   for (const t of trNormalize(q).split(/\s+/).filter(Boolean)) query = query.ilike("search_text", `%${t.replace(/[%_,()]/g, "")}%`);
   if (durum === "aktif") query = query.eq("is_active", true);
   if (durum === "pasif") query = query.eq("is_active", false);
-  if (durum === "indirimli") query = query.not("compare_at_price", "is", null);
+  if (durum === "fiyatsiz") query = query.lte("price", 0);
+  if (durum === "supheli") query = query.not("review_note", "is", null);
+  if (durum === "halili") query = query.contains("mat_types", ["halili"]);
+  if (durum === "bej") query = query.contains("colors", ["bej"]);
+  const desen = typeof sp.desen === "string" ? sp.desen : "";
+  if (desen === "yok") query = query.is("pattern", null);
+  else if (desen) query = query.eq("pattern", desen);
   if (durum === "tukendi") query = query.eq("stock", 0);
   if (kategori) query = query.eq("category_id", kategori);
   const [{ data }, { data: cats }] = await Promise.all([query, db.from("categories").select("id, name").order("sort")]);
@@ -35,9 +41,20 @@ export default async function AdminProducts(props: PageProps<"/admin/urunler">) 
           <option value="">Tüm durumlar</option>
           <option value="aktif">Aktif</option>
           <option value="pasif">Pasif</option>
-          <option value="indirimli">İndirimli</option>
+          <option value="fiyatsiz">Fiyatı eksik</option>
+          <option value="supheli">Şüpheli eşleşme (kontrol notu)</option>
+          <option value="halili">Halılı seçenekli</option>
+          <option value="bej">Bej seçenekli</option>
           <option value="tukendi">Tükenen</option>
           <option value="gorselsiz">Görseli olmayan</option>
+        </select>
+        <select name="desen" defaultValue={typeof sp.desen === "string" ? sp.desen : ""} className="input h-11 w-auto">
+          <option value="">Tüm desenler</option>
+          <option value="diamond">Diamond</option>
+          <option value="pirinc">Pirinç Desen</option>
+          <option value="cizgili">Çizgili</option>
+          <option value="parlak">Parlak</option>
+          <option value="yok">Desen belirlenmemiş</option>
         </select>
         <select name="kategori" defaultValue={kategori} className="input h-11 w-auto">
           <option value="">Tüm kategoriler</option>

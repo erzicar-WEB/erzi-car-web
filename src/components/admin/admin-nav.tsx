@@ -12,7 +12,7 @@ export const ADMIN_LINKS = [
   { href: "/admin/urunler", label: "Ürünler" },
   { href: "/admin/kategoriler", label: "Kategoriler" },
   { href: "/admin/araclar", label: "Araç Uyumluluğu" },
-  { href: "/admin/kampanya", label: "İndirim & Kampanya" },
+  { href: "/admin/kampanya", label: "Fiyat & Kampanya" },
   { href: "/admin/vitrin", label: "Ana Sayfa & Banner" },
   { href: "/admin/yorumlar", label: "Yorumlar" },
   { href: "/admin/toplu", label: "Toplu Ürün Ekle" },

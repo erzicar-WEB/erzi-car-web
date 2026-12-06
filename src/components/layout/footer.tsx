@@ -43,7 +43,7 @@ export async function Footer() {
             {cats.map((c) => (
               <li key={c.id}><Link href={`/kategori/${c.slug}`} className="hover:text-ink">{c.name}</Link></li>
             ))}
-            <li><Link href="/urunler?indirim=1" className="hover:text-ink">İndirimdekiler</Link></li>
+            <li><Link href="/urunler?renk=bej" className="hover:text-ink">Bej Koleksiyonu</Link></li>
           </ul>
         </div>
         <div>

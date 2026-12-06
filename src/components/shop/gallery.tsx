@@ -1,9 +1,10 @@
 "use client";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ProductImage } from "@/lib/types";
 import { MatArt } from "./mat-art";
 import { PlayIcon } from "../ui/icons";
+import { useVariant } from "./variant-context";
 
 function videoEmbed(url: string) {
   const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
@@ -11,13 +12,26 @@ function videoEmbed(url: string) {
   return { kind: "video" as const, src: url };
 }
 
-export function Gallery({ images, name, videoUrl }: { images: ProductImage[]; name: string; videoUrl?: string | null }) {
+export function Gallery({ images: all, name, videoUrl }: { images: ProductImage[]; name: string; videoUrl?: string | null }) {
+  // Seçilen renk/paspas tipine ait görseller önce; başka varyanta ait görseller gizlenir; araç fotoğrafları sonda.
+  const sel = useVariant()?.sel;
+  const rank = (i: ProductImage) => (i.color || i.mat_type ? 0 : i.kind === "arac" ? 2 : 1);
+  const images = all
+    .filter((i) => !sel || ((!i.color || i.color === sel.color) && (!i.mat_type || i.mat_type === sel.mat)))
+    .filter((i) => sel || (!i.color && !i.mat_type))
+    .map((img, idx) => ({ img, idx }))
+    .sort((a, b) => rank(a.img) - rank(b.img) || a.idx - b.idx)
+    .map((x) => x.img);
+  const selKey = sel ? `${sel.color}:${sel.mat}` : "";
   const slides: ({ type: "img"; img: ProductImage } | { type: "video"; url: string })[] = [
     ...images.map((img) => ({ type: "img" as const, img })),
     ...(videoUrl ? [{ type: "video" as const, url: videoUrl }] : []),
   ];
   const [active, setActive] = useState(0);
   const track = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    track.current?.scrollTo({ left: 0 });
+  }, [selKey]);
 
   if (!slides.length) {
     return (

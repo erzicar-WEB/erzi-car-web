@@ -28,8 +28,13 @@ export type ProductPayload = {
   short_description?: string;
   description?: string;
   category_id?: string | null;
-  price: number | string;
-  compare_at_price?: number | string | null;
+  pattern: "cizgili" | "diamond" | "pirinc" | "parlak" | null;
+  colors: ("siyah" | "bej")[];
+  heels: ("plastik" | "metal")[];
+  mat_types: ("standart" | "halili")[];
+  /** Ürüne özel standart fiyat (boşsa genel fiyat kuralı) */
+  custom_price?: number | string | null;
+  review_note?: string | null;
   stock?: number | string | null;
   sku?: string;
   is_active: boolean;
@@ -40,7 +45,7 @@ export type ProductPayload = {
   seo_description?: string;
   sort?: number | string;
   specs: { label: string; value: string }[];
-  images: { id?: string; url: string; alt?: string | null; width?: number | null; height?: number | null; kind?: "paspas" | "arac" }[];
+  images: { id?: string; url: string; alt?: string | null; width?: number | null; height?: number | null; kind?: "paspas" | "arac"; color?: "siyah" | "bej" | null; mat_type?: "standart" | "halili" | null }[];
   variants: { id?: string; name: string; color_hex?: string | null; price?: number | string | null; stock?: number | string | null; is_active?: boolean }[];
   fitments: { brand: string; model: string; year_from?: number | string | null; year_to?: number | string | null }[];
 };
@@ -79,11 +84,16 @@ export async function saveProduct(p: ProductPayload): Promise<R<{ id: string }>>
   try {
     const { db } = await requireAdmin();
     if (!p.name?.trim()) return { ok: false, error: "Ürün adı gerekli" };
-    const price = num(p.price);
-    if (price === null || price < 0) return { ok: false, error: "Geçerli bir fiyat girin" };
-    const compare = num(p.compare_at_price);
-    if (compare !== null && compare <= price) return { ok: false, error: "İndirimsiz fiyat, satış fiyatından yüksek olmalı (veya boş bırakın)" };
-    if (p.is_active && price <= 0) return { ok: false, error: "Fiyatı girilmemiş ürün yayına alınamaz. Önce fiyat girin." };
+    const custom = num(p.custom_price);
+    if (custom !== null && custom < 100) return { ok: false, error: "Özel fiyat geçersiz (boş bırakılırsa genel fiyat uygulanır)" };
+    const pattern = ["cizgili", "diamond", "pirinc", "parlak"].includes(p.pattern ?? "") ? p.pattern : null;
+    const colors = [...new Set(p.colors.filter((c) => c === "siyah" || c === "bej"))];
+    const heels = [...new Set(p.heels.filter((h) => h === "plastik" || h === "metal"))];
+    const mat_types = [...new Set(p.mat_types.filter((m) => m === "standart" || m === "halili"))];
+    if (!colors.length || !heels.length || !mat_types.length) return { ok: false, error: "En az bir renk, topukluk ve paspas tipi seçin" };
+    const review_note = p.review_note?.trim() || null;
+    if (p.is_active && !pattern) return { ok: false, error: "Deseni belirlenmemiş ürünün fiyatı yoktur; yayına alınamaz." };
+    if (p.is_active && review_note) return { ok: false, error: "Kontrol notu olan ürün yayına alınamaz. Uyumu doğruladıktan sonra notu silin." };
     const slug = await uniqueSlug(db, slugify(p.slug?.trim() || p.name), p.id);
     const row = {
       name: p.name.trim(),
@@ -91,8 +101,13 @@ export async function saveProduct(p: ProductPayload): Promise<R<{ id: string }>>
       short_description: p.short_description?.trim() || null,
       description: p.description?.trim() || null,
       category_id: p.category_id || null,
-      price,
-      compare_at_price: compare,
+      // price ve compare_at_price veritabanı tetikleyicisiyle fiyat kuralından hesaplanır
+      pattern,
+      colors,
+      heels,
+      mat_types,
+      custom_price: custom,
+      review_note,
       stock: num(p.stock),
       sku: p.sku?.trim() || null,
       is_active: p.is_active,
@@ -120,7 +135,7 @@ export async function saveProduct(p: ProductPayload): Promise<R<{ id: string }>>
     if (keepImg.length) del = del.not("id", "in", `(${keepImg.join(",")})`);
     await del;
     for (const [sort, img] of p.images.entries()) {
-      const data = { product_id: id, url: img.url, alt: img.alt || null, width: img.width ?? null, height: img.height ?? null, sort, kind: img.kind === "arac" ? "arac" : "paspas" };
+      const data = { product_id: id, url: img.url, alt: img.alt || null, width: img.width ?? null, height: img.height ?? null, sort, kind: img.kind === "arac" ? "arac" : "paspas", color: img.color ?? null, mat_type: img.mat_type ?? null };
       const { error } = img.id ? await db.from("product_images").update(data).eq("id", img.id) : await db.from("product_images").insert(data);
       if (error) throw error;
     }
@@ -158,7 +173,9 @@ export async function setProductsActive(ids: string[], active: boolean): Promise
     const { db } = await requireAdmin();
     if (active) {
       const { count } = await db.from("products").select("id", { count: "exact", head: true }).in("id", ids).lte("price", 0);
-      if (count) return { ok: false, error: `${count} ürünün fiyatı girilmemiş; fiyat girmeden yayına alınamaz.` };
+      if (count) return { ok: false, error: `${count} ürünün fiyatı/deseni belirlenmemiş; yayına alınamaz.` };
+      const { count: flagged } = await db.from("products").select("id", { count: "exact", head: true }).in("id", ids).not("review_note", "is", null);
+      if (flagged) return { ok: false, error: `${flagged} üründe kontrol notu var (şüpheli eşleşme); önce ürün sayfasında doğrulayıp notu silin.` };
     }
     const { error } = await db.from("products").update({ is_active: active }).in("id", ids);
     if (error) throw error;
@@ -181,9 +198,10 @@ export async function deleteProducts(ids: string[]): Promise<R> {
   }
 }
 
-export async function quickUpdateProduct(id: string, patch: { price?: number; stock?: number | null; compare_at_price?: number | null }): Promise<R> {
+export async function quickUpdateProduct(id: string, patch: { custom_price?: number | null; stock?: number | null }): Promise<R> {
   try {
     const { db } = await requireAdmin();
+    if (patch.custom_price != null && !(patch.custom_price >= 100)) return { ok: false, error: "Özel fiyat geçersiz" };
     const { error } = await db.from("products").update(patch).eq("id", id);
     if (error) throw error;
     refreshCatalog();
@@ -193,46 +211,38 @@ export async function quickUpdateProduct(id: string, patch: { price?: number; st
   }
 }
 
-// ───────────── Kampanya (toplu indirim) ─────────────
-export async function applyDiscount(input: { scope: "all" | "category" | "ids"; categoryId?: string; ids?: string[]; percent: number }): Promise<R<{ count: number }>> {
+// ───────────── Fiyat & Kampanya (merkezi kurallar: site_settings 'pricing' / 'campaign') ─────────────
+export async function savePricing(v: { standard: number | string; metal_add: number | string; carpet: number | string; cod_fee: number | string }): Promise<R> {
   try {
     const { db } = await requireAdmin();
-    const pct = Number(input.percent);
-    if (!(pct > 0 && pct < 90)) return { ok: false, error: "İndirim oranı 1–89 arasında olmalı" };
-    let q = db.from("products").select("id, price, compare_at_price");
-    if (input.scope === "category" && input.categoryId) {
-      const { data: kids } = await db.from("categories").select("id").eq("parent_id", input.categoryId);
-      q = q.in("category_id", [input.categoryId, ...(kids ?? []).map((k) => k.id)]);
-    }
-    if (input.scope === "ids") q = q.in("id", input.ids ?? []);
-    const { data, error } = await q;
+    const value = { standard: num(v.standard), metal_add: num(v.metal_add), carpet: num(v.carpet), cod_fee: num(v.cod_fee) };
+    if (!value.standard || value.standard < 100) return { ok: false, error: "Standart fiyat geçersiz" };
+    if (!value.carpet || value.carpet < 100) return { ok: false, error: "Halılı fiyat geçersiz" };
+    if (value.metal_add === null || value.metal_add < 0 || value.cod_fee === null || value.cod_fee < 0) return { ok: false, error: "Farklar 0 veya daha büyük olmalı" };
+    // Ürün fiyatları veritabanı tetikleyicisiyle (settings_reprice_trigger) yeniden hesaplanır.
+    const { error } = await db.from("site_settings").upsert({ key: "pricing", value, updated_at: new Date().toISOString() });
     if (error) throw error;
-    for (const p of data ?? []) {
-      const base = Number(p.compare_at_price ?? p.price);
-      const price = Math.round(base * (1 - pct / 100));
-      await db.from("products").update({ compare_at_price: base, price }).eq("id", p.id);
-    }
+    updateTag(TAGS.settings);
     refreshCatalog();
-    return { ok: true, data: { count: data?.length ?? 0 } };
+    return { ok: true };
   } catch (e) {
     return fail(e);
   }
 }
 
-export async function removeDiscount(input: { scope: "all" | "category" | "ids"; categoryId?: string; ids?: string[] }): Promise<R<{ count: number }>> {
+export async function saveCampaign(v: { name: string; amount: number | string; starts_at: string | null; ends_at: string | null; active: boolean; history_verified: boolean }): Promise<R> {
   try {
     const { db } = await requireAdmin();
-    let q = db.from("products").select("id, compare_at_price").not("compare_at_price", "is", null);
-    if (input.scope === "category" && input.categoryId) {
-      const { data: kids } = await db.from("categories").select("id").eq("parent_id", input.categoryId);
-      q = q.in("category_id", [input.categoryId, ...(kids ?? []).map((k) => k.id)]);
-    }
-    if (input.scope === "ids") q = q.in("id", input.ids ?? []);
-    const { data, error } = await q;
+    const amount = num(v.amount) ?? 0;
+    if (amount < 0) return { ok: false, error: "İndirim tutarı geçersiz" };
+    const iso = (x: string | null) => (x ? new Date(x).toISOString() : null);
+    const value = { name: v.name.trim().slice(0, 80), amount, starts_at: iso(v.starts_at), ends_at: iso(v.ends_at), active: !!v.active, history_verified: !!v.history_verified };
+    if (value.starts_at && value.ends_at && value.ends_at <= value.starts_at) return { ok: false, error: "Bitiş tarihi başlangıçtan sonra olmalı" };
+    const { error } = await db.from("site_settings").upsert({ key: "campaign", value, updated_at: new Date().toISOString() });
     if (error) throw error;
-    for (const p of data ?? []) await db.from("products").update({ price: p.compare_at_price, compare_at_price: null }).eq("id", p.id);
+    updateTag(TAGS.settings);
     refreshCatalog();
-    return { ok: true, data: { count: data?.length ?? 0 } };
+    return { ok: true };
   } catch (e) {
     return fail(e);
   }
@@ -317,9 +327,10 @@ export async function deleteModel(id: string): Promise<R> {
 }
 
 // ───────────── Siparişler ─────────────
-export async function updateOrder(id: string, patch: { status?: string; admin_note?: string }): Promise<R> {
+export async function updateOrder(id: string, patch: { status?: string; admin_note?: string; payment_status?: "bekliyor" | "alindi" | "iade" }): Promise<R> {
   try {
     const { db } = await requireAdmin();
+    if (patch.payment_status && !["bekliyor", "alindi", "iade"].includes(patch.payment_status)) return { ok: false, error: "Geçersiz ödeme durumu" };
     const { data: before } = await db.from("orders").select("status").eq("id", id).single();
     const { error } = await db.from("orders").update(patch).eq("id", id);
     if (error) throw error;
@@ -423,11 +434,14 @@ export async function bulkImport(rows: ImportRow[]): Promise<R<{ created: number
     let created = 0;
     for (const [i, r] of rows.slice(0, 1000).entries()) {
       const line = i + 2;
-      const price = num(r.fiyat?.replace(",", "."));
-      if (!r.ad?.trim() || price === null) {
-        errors.push(`Satır ${line}: ad ve fiyat zorunlu`);
+      if (!r.ad?.trim()) {
+        errors.push(`Satır ${line}: ürün adı zorunlu`);
         continue;
       }
+      // Fiyat merkezi kuraldan gelir; desen addan anlaşılamazsa ürün pasif eklenir.
+      const pattern = /pirinç|pirinc/i.test(r.ad) ? "pirinc" : /diamond/i.test(r.ad) ? "diamond" : /çizgili|cizgili/i.test(r.ad) ? "cizgili" : /parlak/i.test(r.ad) ? "parlak" : null;
+      const wantActive = !["0", "hayır", "hayir", "pasif", "false"].includes((r.aktif ?? "").trim().toLowerCase());
+      if (wantActive && !pattern) errors.push(`Satır ${line}: desen anlaşılamadı, pasif eklendi`);
       const cat = r.kategori ? cats?.find((c) => c.slug === slugify(r.kategori!) || c.name.toLowerCase() === r.kategori!.toLowerCase()) : null;
       if (r.kategori && !cat) errors.push(`Satır ${line}: “${r.kategori}” kategorisi bulunamadı, kategorisiz eklendi`);
       const slug = await uniqueSlug(db, slugify(r.ad));
@@ -436,13 +450,12 @@ export async function bulkImport(rows: ImportRow[]): Promise<R<{ created: number
         .insert({
           name: r.ad.trim(),
           slug,
-          price,
-          compare_at_price: num(r.indirimsiz_fiyat?.replace(",", ".")),
+          pattern,
           stock: num(r.stok),
           category_id: cat?.id ?? null,
           short_description: r.kisa_aciklama || null,
           description: r.aciklama || null,
-          is_active: !["0", "hayır", "hayir", "pasif", "false"].includes((r.aktif ?? "").trim().toLowerCase()),
+          is_active: wantActive && !!pattern,
         })
         .select("id")
         .single();

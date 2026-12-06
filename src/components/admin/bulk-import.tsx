@@ -49,7 +49,7 @@ export function BulkImport() {
     <div className="max-w-[900px] space-y-5">
       <div className="rounded-[var(--radius-card)] bg-surface p-5 text-[14px] leading-relaxed">
         <p><strong>Sütunlar:</strong> {COLUMNS.join(", ")}</p>
-        <p className="mt-1 text-muted-2">Yalnızca <b>ad</b> ve <b>fiyat</b> zorunludur. <b>kategori</b> alanına kategori adı veya adresi (ör. 8d-havuzlu-paspas) yazılır. <b>marka/model</b> yoksa otomatik oluşturulur. <b>aktif</b> için “hayır” yazarsanız ürün pasif eklenir. Görselleri ekledikten sonra ürün düzenleme ekranından yükleyin.</p>
+        <p className="mt-1 text-muted-2">Yalnızca <b>ad</b> zorunludur; fiyat “Fiyat &amp; Kampanya” kurallarından otomatik hesaplanır (fiyat sütunu dikkate alınmaz), desen addan (Diamond / Pirinç / Çizgili / Parlak) anlaşılır, anlaşılamazsa ürün pasif eklenir. <b>kategori</b> alanına kategori adı veya adresi (ör. 8d-havuzlu-paspas) yazılır. <b>marka/model</b> yoksa otomatik oluşturulur. <b>aktif</b> için “hayır” yazarsanız ürün pasif eklenir. Görselleri ekledikten sonra ürün düzenleme ekranından yükleyin.</p>
         <button onClick={template} className="link-arrow mt-3">Örnek şablonu indir</button>
       </div>
       <label className="btn-ghost cursor-pointer">
@@ -77,7 +77,7 @@ export function BulkImport() {
               <thead className="bg-surface text-left text-muted"><tr>{["ad", "fiyat", "stok", "kategori", "marka", "model", "yıl"].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-line">
                 {rows.slice(0, 50).map((r, i) => (
-                  <tr key={i} className={!r.ad || !r.fiyat ? "bg-sale/5" : ""}>
+                  <tr key={i} className={!r.ad ? "bg-sale/5" : ""}>
                     <td className="px-3 py-2">{r.ad}</td><td className="px-3 py-2">{r.fiyat}</td><td className="px-3 py-2">{r.stok}</td><td className="px-3 py-2">{r.kategori}</td><td className="px-3 py-2">{r.marka}</td><td className="px-3 py-2">{r.model}</td><td className="px-3 py-2">{[r.yil_baslangic, r.yil_bitis].filter(Boolean).join("–")}</td>
                   </tr>
                 ))}

@@ -2,13 +2,14 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { publicClient } from "./supabase/public";
 import { trNormalize } from "./slug";
+import { DEFAULT_CAMPAIGN, DEFAULT_PRICING, type Pattern } from "./pricing";
 import type { Banner, CatalogQuery, Category, Product, ProductCardData, Review, Settings, VehicleBrand } from "./types";
 
 export const TAGS = { catalog: "catalog", home: "home", settings: "settings", reviews: "reviews" } as const;
 export const PAGE_SIZE = 24;
 
 const CARD_SELECT =
-  "id, slug, name, price, compare_at_price, stock, is_bestseller, created_at, product_images(url, alt, width, height, sort, kind)";
+  "id, slug, name, price, compare_at_price, stock, is_bestseller, created_at, custom_price, mat_types, product_images(url, alt, width, height, sort, kind, color, mat_type)";
 
 type CardRow = Omit<ProductCardData, "image"> & { product_images: ProductCardData["image"][] | null };
 
@@ -16,10 +17,10 @@ function toCard(r: CardRow): ProductCardData {
   const imgs = (r.product_images ?? []).filter(Boolean) as NonNullable<ProductCardData["image"]>[];
   imgs.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   // Kart görseli: ilk paspas görseli; yalnızca araç fotoğrafı varsa yer tutucu gösterilir.
-  const cover = (imgs as (typeof imgs[number] & { kind?: string })[]).find((i) => i.kind !== "arac");
+  const cover = (imgs as (typeof imgs[number] & { kind?: string })[]).find((i) => i.kind !== "arac" && !i.color && !i.mat_type);
   const { product_images: _ignored, ...rest } = r;
   void _ignored;
-  return { ...rest, price: Number(rest.price), compare_at_price: rest.compare_at_price ? Number(rest.compare_at_price) : null, image: cover ? { url: cover.url, alt: cover.alt, width: cover.width, height: cover.height, sort: cover.sort } : null };
+  return { ...rest, price: Number(rest.price), compare_at_price: rest.compare_at_price ? Number(rest.compare_at_price) : null, custom_price: rest.custom_price != null ? Number(rest.custom_price) : null, image: cover ? { url: cover.url, alt: cover.alt, width: cover.width, height: cover.height, sort: cover.sort } : null };
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -27,6 +28,8 @@ const DEFAULT_SETTINGS: Settings = {
   contact: { whatsapp: "905393398099", phone: "+90 539 339 8099", email: "erzicar@gmail.com", address: "", hours: "" },
   social: {},
   advantages: [],
+  pricing: DEFAULT_PRICING,
+  campaign: DEFAULT_CAMPAIGN,
 };
 
 export async function getSettings(): Promise<Settings> {
@@ -38,6 +41,8 @@ export async function getSettings(): Promise<Settings> {
   const { data } = await db.from("site_settings").select("key, value");
   const out = { ...DEFAULT_SETTINGS } as Record<string, unknown>;
   for (const row of data ?? []) out[row.key] = row.value;
+  // Ön işleme (prerender) için zaman damgası; tarayıcıda canlı saat kullanılır.
+  out.cached_at = Date.now();
   return out as Settings;
 }
 
@@ -176,6 +181,11 @@ export async function getCatalog(query: CatalogQuery) {
   if (max > 0) q = q.lte("price", max);
   if (query.indirim === "1") q = q.not("compare_at_price", "is", null);
   if (query.stok === "1") q = q.or("stock.is.null,stock.gt.0");
+  // Koleksiyonlar (desen / renk / topukluk / paspas tipi)
+  if (query.desen && ["cizgili", "diamond", "pirinc", "parlak"].includes(query.desen)) q = q.eq("pattern", query.desen);
+  if (query.renk === "bej") q = q.contains("colors", ["bej"]);
+  if (query.topuk === "metal") q = q.or("heels.cs.{metal},mat_types.cs.{halili}");
+  if (query.tip === "halili") q = q.contains("mat_types", ["halili"]);
 
   switch (query.sirala) {
     case "fiyat-artan":
@@ -217,9 +227,9 @@ export async function getProduct(slug: string): Promise<Product | null> {
   const { data } = await db
     .from("products")
     .select(
-      `id, slug, name, price, compare_at_price, stock, is_bestseller, created_at, updated_at, short_description, description, sku, video_url, specs, seo_title, seo_description,
+      `id, slug, name, price, compare_at_price, stock, is_bestseller, created_at, updated_at, short_description, description, sku, video_url, specs, seo_title, seo_description, pattern, colors, heels, mat_types, custom_price,
        category:categories(id, slug, name, parent_id),
-       images:product_images(id, url, alt, width, height, sort),
+       images:product_images(id, url, alt, width, height, sort, kind, color, mat_type),
        variants:product_variants(id, name, color_hex, price, stock, sort, is_active),
        fitments:product_fitments(id, year_from, year_to, model:vehicle_models(id, name, slug, brand:vehicle_brands(id, name, slug)))`
     )
@@ -231,7 +241,9 @@ export async function getProduct(slug: string): Promise<Product | null> {
   p.images = [...(p.images ?? [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   p.variants = [...(p.variants ?? [])].filter((v) => v.is_active).sort((a, b) => a.sort - b.sort);
   p.price = Number(p.price);
-  p.compare_at_price = p.compare_at_price ? Number(p.compare_at_price) : null;
+  p.compare_at_price = null;
+  p.custom_price = p.custom_price != null ? Number(p.custom_price) : null;
+  p.siblings = await getSiblings(p);
   return p;
 }
 
@@ -297,4 +309,60 @@ export async function getAllProductSlugs(): Promise<{ slug: string; updated_at: 
   if (!db) return [];
   const { data } = await db.from("products").select("slug, updated_at").eq("is_active", true).limit(5000);
   return data ?? [];
+}
+
+/** Aynı araç ve aynı yıllar için diğer desendeki aktif ürünler (ürün detayında desen seçimi). */
+async function getSiblings(p: Product): Promise<Product["siblings"]> {
+  const db = publicClient();
+  if (!db || !p.pattern || !p.fitments.length) return [];
+  const f = p.fitments[0];
+  let q = db
+    .from("product_fitments")
+    .select("year_from, year_to, products!inner(slug, pattern, is_active)")
+    .eq("model_id", f.model.id)
+    .eq("products.is_active", true)
+    .neq("product_id", p.id);
+  q = f.year_from == null ? q.is("year_from", null) : q.eq("year_from", f.year_from);
+  q = f.year_to == null ? q.is("year_to", null) : q.eq("year_to", f.year_to);
+  const { data } = await q;
+  const out: Product["siblings"] = [];
+  for (const r of (data ?? []) as unknown as { products: { slug: string; pattern: Pattern | null } }[]) {
+    const s = r.products;
+    if (s?.pattern && s.pattern !== p.pattern && !out.some((o) => o.pattern === s.pattern)) out.push({ slug: s.slug, pattern: s.pattern });
+  }
+  return out;
+}
+
+export type Collection = { key: string; title: string; href: string; count: number; image: string | null };
+
+/** Ana sayfa koleksiyonları; boş olanlar döndürülmez. Görseller mevcut gerçek ürün fotoğraflarıdır. */
+export async function getCollections(): Promise<Collection[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(TAGS.catalog);
+  const db = publicClient();
+  if (!db) return [];
+  const defs: { key: string; title: string; href: string; filter: (q: any) => any; image?: string | null }[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
+    { key: "diamond", title: "Diamond", href: "/urunler?desen=diamond", filter: (q) => q.eq("pattern", "diamond") },
+    { key: "cizgili", title: "Çizgili", href: "/urunler?desen=cizgili", filter: (q) => q.eq("pattern", "cizgili") },
+    { key: "pirinc", title: "Pirinç Desen", href: "/urunler?desen=pirinc", filter: (q) => q.eq("pattern", "pirinc") },
+    { key: "parlak", title: "Parlak", href: "/urunler?desen=parlak", filter: (q) => q.eq("pattern", "parlak") },
+    { key: "metal", title: "Metal Topuklu", href: "/urunler?topuk=metal", filter: (q) => q.or("heels.cs.{metal},mat_types.cs.{halili}"), image: "/images/siyah-metal-topukluk.webp" },
+    { key: "halili", title: "Halılı", href: "/urunler?tip=halili", filter: (q) => q.contains("mat_types", ["halili"]), image: null },
+    { key: "bej", title: "Bej Koleksiyonu", href: "/urunler?renk=bej", filter: (q) => q.contains("colors", ["bej"]), image: "/images/bej-8d-paspas-seti.webp" },
+  ];
+  const res = await Promise.all(
+    defs.map(async (d) => {
+      const { data, count } = await d.filter(db.from("products").select("product_images(url, sort, kind, color, mat_type)", { count: "exact" }).eq("is_active", true)).limit(12);
+      let image = d.image;
+      if (image === undefined) {
+        for (const row of (data ?? []) as { product_images: { url: string; sort: number; kind: string; color: string | null; mat_type: string | null }[] }[]) {
+          const img = [...row.product_images].sort((a, b) => a.sort - b.sort).find((i) => i.kind !== "arac" && !i.color && !i.mat_type);
+          if (img) { image = img.url; break; }
+        }
+      }
+      return { key: d.key, title: d.title, href: d.href, count: count ?? 0, image: image ?? null };
+    })
+  );
+  return res.filter((c) => c.count > 0);
 }

@@ -3,14 +3,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteProducts, saveProduct, type ProductPayload } from "@/app/actions/admin";
-import { discountPercent } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
+import { COLOR_LABEL, HEEL_LABEL, MAT_LABEL, PATTERN_LABEL, type PricingSettings } from "@/lib/pricing";
 import { ChevronLeft, ChevronRight, CloseIcon, PlusIcon } from "../ui/icons";
 import { uploadImage } from "./image-upload";
 
 type Opt = { id: string; name: string };
 type BrandOpt = { name: string; models: string[] };
 
-export function ProductForm({ initial, categories, brands }: { initial: ProductPayload; categories: Opt[]; brands: BrandOpt[] }) {
+export function ProductForm({ initial, categories, brands, pricing }: { initial: ProductPayload; categories: Opt[]; brands: BrandOpt[]; pricing: PricingSettings }) {
   const router = useRouter();
   const [p, setP] = useState<ProductPayload>(initial);
   const [pending, start] = useTransition();
@@ -53,7 +54,8 @@ export function ProductForm({ initial, categories, brands }: { initial: ProductP
       else router.refresh();
     });
 
-  const pct = discountPercent(Number(p.price), Number(p.compare_at_price) || null);
+  const toggle = <T extends string>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const base = Number(p.custom_price) || pricing.standard;
 
   return (
     <form
@@ -92,6 +94,21 @@ export function ProductForm({ initial, categories, brands }: { initial: ProductP
                   >
                     {img.kind === "arac" ? "Araç" : "Paspas"}
                   </button>
+                  <select
+                    aria-label="Varyant görseli"
+                    title="Yalnızca seçilen varyantta gösterilir"
+                    value={img.color ? `c:${img.color}` : img.mat_type ? `m:${img.mat_type}` : ""}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      set("images", p.images.map((m, j) => (j === i ? { ...m, color: v.startsWith("c:") ? (v.slice(2) as "siyah" | "bej") : null, mat_type: v.startsWith("m:") ? (v.slice(2) as "standart" | "halili") : null } : m)));
+                    }}
+                    className="absolute top-8 right-1.5 max-w-[86px] rounded-full bg-white/90 px-1.5 py-0.5 text-[10.5px]"
+                  >
+                    <option value="">Tüm varyantlar</option>
+                    <option value="c:siyah">Siyah</option>
+                    <option value="c:bej">Bej</option>
+                    <option value="m:halili">Halılı</option>
+                  </select>
                   <div className="absolute inset-x-1 bottom-1 flex justify-between">
                     <button type="button" onClick={() => moveImg(i, -1)} className="grid h-7 w-7 place-items-center rounded-full bg-white/90" aria-label="Sola taşı"><ChevronLeft size={14} /></button>
                     <button type="button" onClick={() => set("images", p.images.filter((_, j) => j !== i))} className="grid h-7 w-7 place-items-center rounded-full bg-white/90 text-sale" aria-label="Görseli kaldır"><CloseIcon size={14} /></button>
@@ -185,14 +202,43 @@ export function ProductForm({ initial, categories, brands }: { initial: ProductP
               <input inputMode="numeric" className="input h-11" value={p.sort ?? 0} onChange={(e) => set("sort", e.target.value)} />
             </Field>
           </Card>
+          {p.review_note ? (
+            <section className="rounded-[var(--radius-card)] border border-sale/40 bg-sale/5 p-5">
+              <h2 className="text-[15px] font-semibold text-sale">Kontrol gerekli</h2>
+              <textarea rows={3} className="input mt-2 h-auto py-2 text-[13.5px]" value={p.review_note ?? ""} onChange={(e) => set("review_note", e.target.value)} />
+              <p className="mt-1 text-[12.5px] text-muted">Uyum doğrulandıktan sonra notu silin; notlu ürün yayına alınamaz.</p>
+            </section>
+          ) : null}
+          <Card title="Desen ve varyantlar" desc="Yalnızca gerçekten var olan seçenekleri işaretleyin.">
+            <Field label="Desen">
+              <select className="input" value={p.pattern ?? ""} onChange={(e) => set("pattern", (e.target.value || null) as ProductPayload["pattern"])}>
+                <option value="">Belirlenmedi (fiyatsız, yayınlanamaz)</option>
+                {(Object.keys(PATTERN_LABEL) as (keyof typeof PATTERN_LABEL)[]).map((k) => <option key={k} value={k}>{PATTERN_LABEL[k]}</option>)}
+              </select>
+            </Field>
+            <div>
+              <span className="label">Paspas tipi</span>
+              <div className="flex flex-wrap gap-4">{(["standart", "halili"] as const).map((m) => <Check key={m} label={MAT_LABEL[m]} checked={p.mat_types.includes(m)} onChange={() => set("mat_types", toggle(p.mat_types, m))} />)}</div>
+            </div>
+            <div>
+              <span className="label">Renk</span>
+              <div className="flex flex-wrap gap-4">{(["siyah", "bej"] as const).map((c) => <Check key={c} label={COLOR_LABEL[c]} checked={p.colors.includes(c)} onChange={() => set("colors", toggle(p.colors, c))} />)}</div>
+            </div>
+            <div>
+              <span className="label">Topukluk (standart EVA)</span>
+              <div className="flex flex-wrap gap-4">{(["plastik", "metal"] as const).map((h) => <Check key={h} label={HEEL_LABEL[h]} checked={p.heels.includes(h)} onChange={() => set("heels", toggle(p.heels, h))} />)}</div>
+              <p className="mt-1 text-[12.5px] text-muted">Halılı paspaslar her zaman metal topukludur.</p>
+            </div>
+          </Card>
           <Card title="Fiyat ve stok">
-            <Field label="Satış fiyatı (₺)">
-              <input required inputMode="decimal" className="input" value={p.price} onChange={(e) => set("price", e.target.value)} />
+            <Field label="Özel fiyat (₺) — boşsa genel fiyat">
+              <input inputMode="decimal" className="input" value={p.custom_price ?? ""} onChange={(e) => set("custom_price", e.target.value)} placeholder={`Genel: ${formatPrice(pricing.standard)}`} />
             </Field>
-            <Field label="İndirimsiz fiyat (₺) — üstü çizili gösterilir">
-              <input inputMode="decimal" className="input" value={p.compare_at_price ?? ""} onChange={(e) => set("compare_at_price", e.target.value)} placeholder="İndirim yoksa boş" />
-            </Field>
-            {pct > 0 ? <p className="text-[13px] font-semibold text-sale">%{pct} indirim gösterilecek</p> : null}
+            <p className="text-[13px] text-muted">
+              {p.pattern ? (
+                <>Standart: {formatPrice(base)}{p.heels.includes("metal") ? ` · Metal: ${formatPrice(base + pricing.metal_add)}` : ""}{p.mat_types.includes("halili") ? ` · Halılı: ${formatPrice(pricing.carpet)}` : ""} (kampanya ve kapıda ödeme farkı hariç)</>
+              ) : "Desen seçilmeden fiyat oluşmaz."}
+            </p>
             <Field label="Stok adedi">
               <input inputMode="numeric" className="input" value={p.stock ?? ""} onChange={(e) => set("stock", e.target.value)} placeholder="Boş = stok takibi yok" />
             </Field>

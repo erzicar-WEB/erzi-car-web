@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Banner } from "@/lib/types";
+import { HeroOffer } from "../shop/campaign-ui";
 import { EagleMark } from "../ui/logo";
 import { SkeletonImage } from "../ui/skeleton-image";
 
@@ -14,6 +15,7 @@ export function Hero({ banner }: { banner?: Banner }) {
             {banner.eyebrow ? <p className={`mb-3 text-[15px] font-semibold ${dark ? "text-white/80" : "text-brand"}`}>{banner.eyebrow}</p> : null}
             <h1 className="display-title mx-auto max-w-[16ch] lg:mx-0">{banner.title}</h1>
             {banner.subtitle ? <p className={`mx-auto mt-4 max-w-[40ch] text-[17px] leading-relaxed sm:text-[21px] lg:mx-0 ${dark ? "text-white/85" : "text-ink/70"}`}>{banner.subtitle}</p> : null}
+            <HeroOffer dark={dark} />
             <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
               {banner.cta_url ? (
                 <Link href={banner.cta_url} className="btn-primary h-12 px-7 text-[16px]">
@@ -42,15 +44,11 @@ export function Hero({ banner }: { banner?: Banner }) {
     <section className="relative isolate overflow-hidden bg-surface">
       <EagleMark mono className="pointer-events-none absolute top-1/2 -right-24 -z-10 h-[300px] w-auto -translate-y-1/2 text-black/[0.035] sm:-right-10 sm:h-[400px]" />
       <div className="container-x flex min-h-[62svh] flex-col items-start justify-center py-16 sm:min-h-[560px] sm:items-center sm:text-center">
-        <p className="mb-4 text-[15px] font-semibold text-brand animate-fade-up">8D Tam Havuzlu Oto Paspas</p>
-        <h1 className="display-title max-w-[14ch]">
-          Aracına özel. <span className="text-muted">Tam oturur.</span>
-        </h1>
-        <p className="mt-5 max-w-[38ch] text-[17px] leading-relaxed text-ink/70 sm:text-[21px]">
-          Araca özel kalıp, kaymaz taban, su geçirmez EVA. Marka ve modelini seç, sana uygun paspası hemen bul.
-        </p>
+        <h1 className="display-title max-w-[14ch]">Aracınız Kışa Hazır mı?</h1>
+        <p className="mt-5 max-w-[38ch] text-[17px] leading-relaxed text-ink/70 sm:text-[21px]">Aracınıza özel 8D tam havuzlu EVA paspaslar.</p>
+        <HeroOffer />
         <div className="mt-8 flex flex-wrap gap-3 animate-fade-up [animation-delay:180ms]">
-          <Link href="/#aracini-sec" className="btn-primary h-12 px-7 text-[16px]">Aracını Seç</Link>
+          <Link href="/#aracini-sec" className="btn-primary h-12 px-7 text-[16px]">Aracına Uygun Paspası Bul</Link>
           <Link href="/urunler" className="btn-ghost h-12 bg-white px-7 text-[16px]">Tüm Ürünler</Link>
         </div>
       </div>

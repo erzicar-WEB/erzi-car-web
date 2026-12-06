@@ -1,4 +1,5 @@
 "use server";
+import type { Color, Heel, MatType, Pattern, Payment } from "@/lib/pricing";
 import { publicClient } from "@/lib/supabase/public";
 
 export type ActionResult<T = undefined> = { ok: true; data?: T } | { ok: false, error: string };
@@ -19,6 +20,41 @@ export async function submitReview(_: unknown, form: FormData): Promise<ActionRe
   return { ok: true };
 }
 
+export type OrderItemInput = { product_id: string; quantity: number; color: Color; heel: Heel; mat_type: MatType };
+
+export type QuoteLine = {
+  product_id: string; slug: string; name: string; vehicle: string; pattern: Pattern | null;
+  color: Color; heel: Heel; mat_type: MatType; quantity: number;
+  normal: number; discount: number; unit: number; cod_fee: number; line_total: number;
+};
+export type Quote = {
+  lines: QuoteLine[]; normal_total: number; discount_total: number; subtotal: number;
+  cod_fee_total: number; shipping: number; total: number; history_verified: boolean;
+};
+
+const cleanItems = (items: OrderItemInput[]) =>
+  items.slice(0, 30).map((i) => ({
+    product_id: String(i.product_id),
+    quantity: Math.max(1, Math.min(50, Math.floor(Number(i.quantity)) || 1)),
+    color: i.color === "bej" ? "bej" : "siyah",
+    heel: i.heel === "metal" ? "metal" : "plastik",
+    mat_type: i.mat_type === "halili" ? "halili" : "standart",
+  }));
+
+const rpcError = (msg: string | undefined, fallback: string) => {
+  const m = msg?.replace(/^.*?:\s*/, "") ?? "";
+  return m && m.length < 140 ? m : fallback;
+};
+
+/** Sepet tutarını sunucuda hesaplar (fiyatlar istemciden alınmaz). */
+export async function quoteCart(items: OrderItemInput[], payment: Payment): Promise<ActionResult<Quote>> {
+  const db = publicClient();
+  if (!db) return { ok: false, error: "Fiyat hesaplanamadı." };
+  const { data, error } = await db.rpc("quote_cart", { p_items: cleanItems(items), p_payment: payment === "kapida" ? "kapida" : "iban" });
+  if (error) return { ok: false, error: rpcError(error.message, "Fiyat hesaplanamadı.") };
+  return { ok: true, data: data as Quote };
+}
+
 export type OrderInput = {
   name: string;
   phone: string;
@@ -26,10 +62,11 @@ export type OrderInput = {
   district: string;
   address: string;
   note: string;
-  items: { product_id: string; variant_id: string | null; quantity: number }[];
+  payment: Payment;
+  items: OrderItemInput[];
 };
 
-export async function createOrder(input: OrderInput): Promise<ActionResult<{ orderNo: string; total: number }>> {
+export async function createOrder(input: OrderInput): Promise<ActionResult<{ orderNo: string; total: number; quote: Quote }>> {
   const db = publicClient();
   if (!db) return { ok: false, error: "Sipariş sistemi şu anda kullanılamıyor. Lütfen WhatsApp’tan yazın." };
   const { data, error } = await db.rpc("create_order", {
@@ -39,12 +76,10 @@ export async function createOrder(input: OrderInput): Promise<ActionResult<{ ord
     p_district: input.district,
     p_address: input.address,
     p_note: input.note,
-    p_items: input.items.slice(0, 30),
+    p_items: cleanItems(input.items),
+    p_payment: input.payment === "kapida" ? "kapida" : "iban",
   });
-  if (error) {
-    const msg = error.message?.replace(/^.*?:\s*/, "") ?? "";
-    return { ok: false, error: msg && msg.length < 120 ? msg : "Sipariş oluşturulamadı. Lütfen tekrar deneyin." };
-  }
+  if (error) return { ok: false, error: rpcError(error.message, "Sipariş oluşturulamadı. Lütfen tekrar deneyin.") };
   const row = Array.isArray(data) ? data[0] : data;
-  return { ok: true, data: { orderNo: row.out_order_no, total: Number(row.out_total) } };
+  return { ok: true, data: { orderNo: row.out_order_no, total: Number(row.out_total), quote: row.out_quote as Quote } };
 }

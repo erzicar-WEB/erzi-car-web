@@ -4,7 +4,9 @@ import { useState, useTransition } from "react";
 import { deleteOrder, updateOrder } from "@/app/actions/admin";
 import { ORDER_STATUS } from "./ui";
 
-export function OrderActions({ id, status, note }: { id: string; status: string; note: string }) {
+type PayStatus = "bekliyor" | "alindi" | "iade";
+export function OrderActions({ id, status, note, paymentStatus }: { id: string; status: string; note: string; paymentStatus: PayStatus }) {
+  const [ps, setPs] = useState<PayStatus>(paymentStatus);
   const router = useRouter();
   const [s, setS] = useState(status);
   const [n, setN] = useState(note);
@@ -17,11 +19,19 @@ export function OrderActions({ id, status, note }: { id: string; status: string;
         {Object.entries(ORDER_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
       </select>
       <p className="mt-2 text-[12.5px] text-muted">“Onaylandı”, “Ödeme alındı”, “Kargoda” veya “Teslim edildi” durumuna geçince stok takibi yapılan ürünlerin stoğu düşer; iptalde geri eklenir.</p>
+      <label className="mt-4 block">
+        <span className="label">Ödeme durumu</span>
+        <select className="input" value={ps} onChange={(e) => setPs(e.target.value as PayStatus)}>
+          <option value="bekliyor">Ödeme bekleniyor</option>
+          <option value="alindi">Ödeme alındı</option>
+          <option value="iade">İade edildi</option>
+        </select>
+      </label>
       <label className="mt-4 block"><span className="label">Yönetici notu (müşteri görmez)</span><textarea rows={3} className="input h-auto py-3" value={n} onChange={(e) => setN(e.target.value)} /></label>
       {msg ? <p className="mt-2 text-[14px]" role="status">{msg}</p> : null}
       <button
         disabled={pending}
-        onClick={() => start(async () => { const r = await updateOrder(id, { status: s, admin_note: n }); setMsg(r.ok ? "Kaydedildi" : r.error); router.refresh(); })}
+        onClick={() => start(async () => { const r = await updateOrder(id, { status: s, admin_note: n, payment_status: ps }); setMsg(r.ok ? "Kaydedildi" : r.error); router.refresh(); })}
         className="btn-primary mt-4 w-full"
       >
         Kaydet

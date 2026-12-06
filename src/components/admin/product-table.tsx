@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteProducts, quickUpdateProduct, setProductsActive } from "@/app/actions/admin";
 import { formatPrice } from "@/lib/format";
+import { PATTERN_LABEL, type Pattern } from "@/lib/pricing";
 
-type Row = { id: string; slug: string; name: string; price: number; compare_at_price: number | null; stock: number | null; is_active: boolean; image: string | null };
+type Row = { id: string; slug: string; name: string; price: number; custom_price: number | null; pattern: string | null; colors: string[] | null; mat_types: string[] | null; review_note: string | null; stock: number | null; is_active: boolean; image: string | null };
 
 export function ProductTable({ rows }: { rows: Row[] }) {
   const router = useRouter();
@@ -34,7 +35,6 @@ export function ProductTable({ rows }: { rows: Row[] }) {
           <span className="mr-2">{sel.size} seçili</span>
           <button disabled={pending} onClick={() => run(() => setProductsActive(ids, true), "Ürünler aktif edildi")} className="rounded-full bg-white/15 px-3 py-1.5 hover:bg-white/25">Aktif yap</button>
           <button disabled={pending} onClick={() => run(() => setProductsActive(ids, false), "Ürünler pasif yapıldı")} className="rounded-full bg-white/15 px-3 py-1.5 hover:bg-white/25">Pasif yap</button>
-          <Link href={`/admin/kampanya?ids=${ids.join(",")}`} className="rounded-full bg-white/15 px-3 py-1.5 hover:bg-white/25">İndirim uygula</Link>
           <button
             disabled={pending}
             onClick={() => confirm(`${sel.size} ürün kalıcı olarak silinecek. Bu işlem geri alınamaz. Emin misiniz?`) && run(() => deleteProducts(ids), "Ürünler silindi")}
@@ -53,7 +53,7 @@ export function ProductTable({ rows }: { rows: Row[] }) {
             <tr>
               <th className="w-10 px-3 py-3"><input type="checkbox" aria-label="Tümünü seç" checked={sel.size === rows.length && rows.length > 0} onChange={(e) => setSel(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} /></th>
               <th className="px-3 py-3 font-medium">Ürün</th>
-              <th className="px-3 py-3 font-medium">Fiyat</th>
+              <th className="px-3 py-3 font-medium">Fiyat / özel fiyat</th>
               <th className="px-3 py-3 font-medium">Stok</th>
               <th className="px-3 py-3 font-medium">Durum</th>
             </tr>
@@ -69,13 +69,19 @@ export function ProductTable({ rows }: { rows: Row[] }) {
                     </span>
                     <span className="max-w-[420px]">
                       <span className="line-clamp-2">{r.name}</span>
-                      {r.price <= 0 ? <span className="mt-0.5 inline-block rounded-full bg-[#fff4e5] px-2 py-0.5 text-[11.5px] font-semibold text-[#b25e09]">Fiyat girilmedi</span> : null}
+                      <span className="mt-0.5 flex flex-wrap gap-1">
+                        {r.pattern ? <span className="rounded-full bg-surface px-2 py-0.5 text-[11.5px]">{PATTERN_LABEL[r.pattern as Pattern] ?? r.pattern}</span> : null}
+                        {r.mat_types?.includes("halili") ? <span className="rounded-full bg-surface px-2 py-0.5 text-[11.5px]">Halılı</span> : null}
+                        {r.colors?.includes("bej") ? <span className="rounded-full bg-surface px-2 py-0.5 text-[11.5px]">Bej</span> : null}
+                        {r.price <= 0 ? <span className="rounded-full bg-[#fff4e5] px-2 py-0.5 text-[11.5px] font-semibold text-[#b25e09]">Fiyat/desen yok</span> : null}
+                        {r.review_note ? <span className="rounded-full bg-sale/10 px-2 py-0.5 text-[11.5px] font-semibold text-sale" title={r.review_note}>Kontrol gerekli</span> : null}
+                      </span>
                     </span>
                   </Link>
                 </td>
                 <td className="px-3 py-2">
-                  <QuickNumber value={r.price} onSave={(v) => run(() => quickUpdateProduct(r.id, { price: v ?? r.price }), "Fiyat güncellendi")} />
-                  {r.compare_at_price ? <span className="block text-[12px] text-muted line-through">{formatPrice(r.compare_at_price)}</span> : null}
+                  <span className="block text-[12.5px] text-muted">{r.price > 0 ? formatPrice(r.price) : "—"}</span>
+                  <QuickNumber value={r.custom_price} placeholder="Genel" onSave={(v) => run(() => quickUpdateProduct(r.id, { custom_price: v }), "Özel fiyat güncellendi")} />
                 </td>
                 <td className="px-3 py-2">
                   <QuickNumber value={r.stock} placeholder="∞" onSave={(v) => run(() => quickUpdateProduct(r.id, { stock: v }), "Stok güncellendi")} />

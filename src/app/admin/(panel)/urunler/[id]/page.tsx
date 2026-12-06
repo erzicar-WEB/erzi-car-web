@@ -3,6 +3,7 @@ import type { ProductPayload } from "@/app/actions/admin";
 import { ProductForm } from "@/components/admin/product-form";
 import { PageHead } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
+import { getSettings } from "@/lib/data";
 
 export default async function EditProduct(props: PageProps<"/admin/urunler/[id]">) {
   const { id } = await props.params;
@@ -14,9 +15,15 @@ export default async function EditProduct(props: PageProps<"/admin/urunler/[id]"
   const categories = (cats ?? []).map((c) => ({ id: c.id, name: c.parent_id ? `— ${c.name}` : c.name }));
   const brandOpts = (brands ?? []).map((b) => ({ name: b.name, models: (b.vehicle_models ?? []).map((m) => m.name) }));
 
+  const { pricing } = await getSettings();
   let initial: ProductPayload = {
     name: "",
-    price: "",
+    pattern: null,
+    colors: ["siyah"],
+    heels: ["plastik"],
+    mat_types: ["standart"],
+    custom_price: "",
+    review_note: null,
     is_active: true,
     is_featured: false,
     is_bestseller: false,
@@ -31,7 +38,7 @@ export default async function EditProduct(props: PageProps<"/admin/urunler/[id]"
     const { data: p } = await db
       .from("products")
       .select(
-        `*, product_images(id, url, alt, width, height, sort, kind), product_variants(id, name, color_hex, price, stock, sort, is_active),
+        `*, product_images(id, url, alt, width, height, sort, kind, color, mat_type), product_variants(id, name, color_hex, price, stock, sort, is_active),
          product_fitments(year_from, year_to, vehicle_models(name, vehicle_brands(name)))`
       )
       .eq("id", id)
@@ -44,8 +51,12 @@ export default async function EditProduct(props: PageProps<"/admin/urunler/[id]"
       short_description: p.short_description ?? "",
       description: p.description ?? "",
       category_id: p.category_id,
-      price: p.price,
-      compare_at_price: p.compare_at_price ?? "",
+      pattern: p.pattern,
+      colors: p.colors ?? ["siyah"],
+      heels: p.heels ?? ["plastik"],
+      mat_types: p.mat_types ?? ["standart"],
+      custom_price: p.custom_price ?? "",
+      review_note: p.review_note,
       stock: p.stock ?? "",
       sku: p.sku ?? "",
       is_active: p.is_active,
@@ -70,7 +81,7 @@ export default async function EditProduct(props: PageProps<"/admin/urunler/[id]"
   return (
     <>
       <PageHead title={id === "yeni" ? "Yeni ürün" : "Ürünü düzenle"} desc={initial.name || undefined} />
-      <ProductForm key={initial.id ?? "new"} initial={initial} categories={categories} brands={brandOpts} />
+      <ProductForm key={initial.id ?? "new"} initial={initial} categories={categories} brands={brandOpts} pricing={pricing} />
     </>
   );
 }

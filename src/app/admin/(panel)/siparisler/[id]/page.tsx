@@ -5,6 +5,7 @@ import { PageHead, StatusBadge } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 import { formatDate, formatPrice } from "@/lib/format";
 import { whatsappUrl } from "@/lib/whatsapp";
+import { COLOR_LABEL, HEEL_LABEL, MAT_LABEL, PATTERN_LABEL, PAYMENT_LABEL, type Color, type Heel, type MatType, type Pattern, type Payment } from "@/lib/pricing";
 
 export default async function OrderDetail(props: PageProps<"/admin/siparisler/[id]">) {
   const { id } = await props.params;
@@ -18,18 +19,33 @@ export default async function OrderDetail(props: PageProps<"/admin/siparisler/[i
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <section className="rounded-[var(--radius-card)] border border-line">
           <ul className="divide-y divide-line">
-            {o.order_items.map((it: { id: string; product_name: string; variant_name: string | null; quantity: number; unit_price: number; products: { slug: string } | null }) => (
+            {o.order_items.map((it: { id: string; product_name: string; variant_name: string | null; quantity: number; unit_price: number; normal_price: number | null; discount: number | null; cod_fee: number | null; pattern: string | null; color: string | null; heel: string | null; mat_type: string | null; products: { slug: string } | null }) => (
               <li key={it.id} className="flex justify-between gap-3 px-5 py-4 text-[14.5px]">
                 <div>
                   {it.products ? <Link href={`/urun/${it.products.slug}`} target="_blank" className="hover:text-brand">{it.product_name}</Link> : it.product_name}
                   {it.variant_name ? <span className="text-muted"> · {it.variant_name}</span> : null}
-                  <p className="text-[13px] text-muted">{it.quantity} × {formatPrice(it.unit_price)}</p>
+                  {it.pattern ? (
+                    <p className="text-[13px] text-muted">
+                      {[PATTERN_LABEL[it.pattern as Pattern], it.color ? COLOR_LABEL[it.color as Color] : null, it.mat_type ? MAT_LABEL[it.mat_type as MatType] : null, it.heel ? HEEL_LABEL[it.heel as Heel] : null].filter(Boolean).join(" · ")}
+                    </p>
+                  ) : null}
+                  <p className="text-[13px] text-muted">
+                    {it.quantity} × {formatPrice(it.unit_price)}
+                    {it.normal_price != null ? ` (normal ${formatPrice(it.normal_price)}${it.discount ? `, indirim ${formatPrice(it.discount)}` : ""}${it.cod_fee ? `, kapıda farkı ${formatPrice(it.cod_fee)}` : ""})` : ""}
+                  </p>
                 </div>
                 <span className="font-semibold">{formatPrice(it.quantity * it.unit_price)}</span>
               </li>
             ))}
           </ul>
-          <div className="flex justify-between border-t border-line px-5 py-4 text-[16px] font-semibold"><span>Toplam</span><span>{formatPrice(o.total)}</span></div>
+          <dl className="space-y-1 border-t border-line px-5 py-4 text-[14.5px]">
+            <div className="flex justify-between"><dt className="text-muted">Ödeme yöntemi</dt><dd>{PAYMENT_LABEL[(o.payment_method ?? "iban") as Payment]}</dd></div>
+            {o.normal_total != null ? <div className="flex justify-between"><dt className="text-muted">Normal toplam</dt><dd>{formatPrice(o.normal_total)}</dd></div> : null}
+            {Number(o.discount_total) > 0 ? <div className="flex justify-between"><dt className="text-muted">Kampanya indirimi</dt><dd>−{formatPrice(o.discount_total)}</dd></div> : null}
+            {Number(o.cod_fee_total) > 0 ? <div className="flex justify-between"><dt className="text-muted">Kapıda ödeme farkı</dt><dd>{formatPrice(o.cod_fee_total)}</dd></div> : null}
+            <div className="flex justify-between"><dt className="text-muted">Kargo</dt><dd>Ücretsiz</dd></div>
+            <div className="flex justify-between pt-1 text-[16px] font-semibold"><dt>Genel toplam</dt><dd>{formatPrice(o.total)}</dd></div>
+          </dl>
         </section>
         <div className="space-y-6">
           <section className="rounded-[var(--radius-card)] border border-line p-5 text-[14.5px]">
@@ -40,7 +56,7 @@ export default async function OrderDetail(props: PageProps<"/admin/siparisler/[i
             {o.note ? <p className="mt-2 rounded-xl bg-surface p-3 text-[13.5px]">Not: {o.note}</p> : null}
             <a href={whatsappUrl(phone, `Merhaba ${o.customer_name}, ${o.order_no} numaralı siparişiniz hakkında yazıyoruz.`)} target="_blank" rel="noopener noreferrer" className="btn-whatsapp mt-4 h-10 w-full text-[14px]">Müşteriye WhatsApp’tan yaz</a>
           </section>
-          <OrderActions id={o.id} status={o.status} note={o.admin_note ?? ""} />
+          <OrderActions id={o.id} status={o.status} note={o.admin_note ?? ""} paymentStatus={o.payment_status ?? "bekliyor"} />
         </div>
       </div>
     </>

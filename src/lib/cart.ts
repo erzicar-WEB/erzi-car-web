@@ -1,18 +1,22 @@
 "use client";
 import { useSyncExternalStore } from "react";
 
+import type { Color, Heel, MatType, Pattern } from "./pricing";
+
+/** Sepet yalnızca ürün ve seçenekleri tutar; fiyatlar her zaman sunucuda hesaplanır. */
 export type CartItem = {
   productId: string;
-  variantId: string | null;
   slug: string;
   name: string;
-  variantName: string | null;
-  price: number;
   image: string | null;
+  pattern: Pattern | null;
+  color: Color;
+  heel: Heel;
+  mat: MatType;
   quantity: number;
 };
 
-const KEY = "erzi-cart-v1";
+const KEY = "erzi-cart-v2";
 const EMPTY: CartItem[] = [];
 let items: CartItem[] = EMPTY;
 let loaded = false;
@@ -47,7 +51,7 @@ function save(next: CartItem[]) {
   emit();
 }
 
-const lineKey = (i: Pick<CartItem, "productId" | "variantId">) => `${i.productId}:${i.variantId ?? ""}`;
+export const lineKey = (i: Pick<CartItem, "productId" | "color" | "heel" | "mat">) => `${i.productId}:${i.color}:${i.mat === "halili" ? "metal" : i.heel}:${i.mat}`;
 
 export const cart = {
   add(item: Omit<CartItem, "quantity">, quantity = 1) {
@@ -56,13 +60,13 @@ export const cart = {
     const existing = items.find((i) => lineKey(i) === k);
     save(existing ? items.map((i) => (lineKey(i) === k ? { ...i, quantity: Math.min(50, i.quantity + quantity) } : i)) : [...items, { ...item, quantity }]);
   },
-  setQty(productId: string, variantId: string | null, quantity: number) {
+  setQty(key: string, quantity: number) {
     load();
-    const k = lineKey({ productId, variantId });
+    const k = key;
     save(quantity <= 0 ? items.filter((i) => lineKey(i) !== k) : items.map((i) => (lineKey(i) === k ? { ...i, quantity: Math.min(50, quantity) } : i)));
   },
-  remove(productId: string, variantId: string | null) {
-    this.setQty(productId, variantId, 0);
+  remove(key: string) {
+    this.setQty(key, 0);
   },
   clear() {
     save(EMPTY);
@@ -85,6 +89,5 @@ export function useCart() {
     () => EMPTY
   );
   const count = list.reduce((s, i) => s + i.quantity, 0);
-  const total = list.reduce((s, i) => s + i.quantity * i.price, 0);
-  return { items: list, count, total };
+  return { items: list, count };
 }

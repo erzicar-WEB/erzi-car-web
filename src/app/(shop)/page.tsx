@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Advantages } from "@/components/home/advantages";
 import { CategoryGrid } from "@/components/home/category-grid";
+import { Collections, CollectionsSkeleton } from "@/components/home/collections";
 import { Hero } from "@/components/home/hero";
 import { PromoBanners } from "@/components/home/promo-banners";
 import { ReviewsSection } from "@/components/home/reviews";
@@ -11,10 +12,9 @@ import { getBanners, getCategories, getReviews, getSettings, getShelf, getVehicl
 import { SITE_URL } from "@/lib/supabase/env";
 
 async function Shelves() {
-  const [sale, best, fresh] = await Promise.all([getShelf("sale"), getShelf("bestseller"), getShelf("new")]);
+  const [best, fresh] = await Promise.all([getShelf("bestseller"), getShelf("new")]);
   return (
     <>
-      <Shelf title="İndirimdeki ürünler" eyebrow="Fırsat" href="/urunler?indirim=1" items={sale} />
       <Shelf title="Çok satanlar" href="/urunler" items={best} />
       <Shelf title="Yeni gelenler" href="/urunler?sirala=yeni" items={fresh} />
     </>
@@ -51,6 +51,10 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <Suspense fallback={<CollectionsSkeleton />}>
+        <Collections />
+      </Suspense>
 
       <CategoryGrid categories={categories} />
 
