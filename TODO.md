@@ -12,7 +12,10 @@
       `$env:ADMIN_EMAIL="erzicar@gmail.com"; $env:ADMIN_PASSWORD="..."; npx playwright test admin --project=masaustu-1440`
       Test kendi oluşturduğu deneme ürününü sonunda siler.
 - [ ] Supabase → Authentication → Sign In / Providers → "Allow new users to sign up" kapatın; "Confirm email" açık kalsın.
-- [ ] Ürün görsellerini panelden yükleyin (şu an tüm ürünlerde görsel yok).
+- [ ] **Katalog görsellerini yükleyin:** `.env.local` içine `SUPABASE_SERVICE_ROLE_KEY` ekleyip `node scripts/katalog/upload.mjs` (467 görsel, 182 ürün).
+- [ ] **128 yeni katalog ürününe fiyat girin** (panelde “Fiyat girilmedi” etiketi; fiyatsız ürün yayına alınamaz).
+- [ ] `docs/katalog-eslesme.md` içindeki şüpheli eşleşmeleri ve olası tekrarları kontrol edin.
+- [ ] Yedek: `backup_20261206` şeması (ürün, görsel, araç tabloları). Kontrol sonrası silinebilir.
 - [ ] Fiyatları kontrol edin (tümü 6.199 ₺ olarak aktarıldı).
 - [ ] Ürün adlarını kontrol edin: "Renault Cupra SUV", "Chery Jaecoo 7", "Peugeot Expert".
 - [ ] KVKK, mesafeli satış ve iade metinlerini sağlayın (eski Wix metinleri hazır şablondu, taşınmadı).

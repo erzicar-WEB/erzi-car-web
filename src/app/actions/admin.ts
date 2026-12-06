@@ -40,7 +40,7 @@ export type ProductPayload = {
   seo_description?: string;
   sort?: number | string;
   specs: { label: string; value: string }[];
-  images: { id?: string; url: string; alt?: string | null; width?: number | null; height?: number | null }[];
+  images: { id?: string; url: string; alt?: string | null; width?: number | null; height?: number | null; kind?: "paspas" | "arac" }[];
   variants: { id?: string; name: string; color_hex?: string | null; price?: number | string | null; stock?: number | string | null; is_active?: boolean }[];
   fitments: { brand: string; model: string; year_from?: number | string | null; year_to?: number | string | null }[];
 };
@@ -83,6 +83,7 @@ export async function saveProduct(p: ProductPayload): Promise<R<{ id: string }>>
     if (price === null || price < 0) return { ok: false, error: "Geçerli bir fiyat girin" };
     const compare = num(p.compare_at_price);
     if (compare !== null && compare <= price) return { ok: false, error: "İndirimsiz fiyat, satış fiyatından yüksek olmalı (veya boş bırakın)" };
+    if (p.is_active && price <= 0) return { ok: false, error: "Fiyatı girilmemiş ürün yayına alınamaz. Önce fiyat girin." };
     const slug = await uniqueSlug(db, slugify(p.slug?.trim() || p.name), p.id);
     const row = {
       name: p.name.trim(),
@@ -119,7 +120,7 @@ export async function saveProduct(p: ProductPayload): Promise<R<{ id: string }>>
     if (keepImg.length) del = del.not("id", "in", `(${keepImg.join(",")})`);
     await del;
     for (const [sort, img] of p.images.entries()) {
-      const data = { product_id: id, url: img.url, alt: img.alt || null, width: img.width ?? null, height: img.height ?? null, sort };
+      const data = { product_id: id, url: img.url, alt: img.alt || null, width: img.width ?? null, height: img.height ?? null, sort, kind: img.kind === "arac" ? "arac" : "paspas" };
       const { error } = img.id ? await db.from("product_images").update(data).eq("id", img.id) : await db.from("product_images").insert(data);
       if (error) throw error;
     }
@@ -155,6 +156,10 @@ export async function saveProduct(p: ProductPayload): Promise<R<{ id: string }>>
 export async function setProductsActive(ids: string[], active: boolean): Promise<R> {
   try {
     const { db } = await requireAdmin();
+    if (active) {
+      const { count } = await db.from("products").select("id", { count: "exact", head: true }).in("id", ids).lte("price", 0);
+      if (count) return { ok: false, error: `${count} ürünün fiyatı girilmemiş; fiyat girmeden yayına alınamaz.` };
+    }
     const { error } = await db.from("products").update({ is_active: active }).in("id", ids);
     if (error) throw error;
     refreshCatalog();

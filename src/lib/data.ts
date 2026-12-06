@@ -8,16 +8,18 @@ export const TAGS = { catalog: "catalog", home: "home", settings: "settings", re
 export const PAGE_SIZE = 24;
 
 const CARD_SELECT =
-  "id, slug, name, price, compare_at_price, stock, is_bestseller, created_at, product_images(url, alt, width, height, sort)";
+  "id, slug, name, price, compare_at_price, stock, is_bestseller, created_at, product_images(url, alt, width, height, sort, kind)";
 
 type CardRow = Omit<ProductCardData, "image"> & { product_images: ProductCardData["image"][] | null };
 
 function toCard(r: CardRow): ProductCardData {
   const imgs = (r.product_images ?? []).filter(Boolean) as NonNullable<ProductCardData["image"]>[];
   imgs.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+  // Kart görseli: ilk paspas görseli; yalnızca araç fotoğrafı varsa yer tutucu gösterilir.
+  const cover = (imgs as (typeof imgs[number] & { kind?: string })[]).find((i) => i.kind !== "arac");
   const { product_images: _ignored, ...rest } = r;
   void _ignored;
-  return { ...rest, price: Number(rest.price), compare_at_price: rest.compare_at_price ? Number(rest.compare_at_price) : null, image: imgs[0] ?? null };
+  return { ...rest, price: Number(rest.price), compare_at_price: rest.compare_at_price ? Number(rest.compare_at_price) : null, image: cover ? { url: cover.url, alt: cover.alt, width: cover.width, height: cover.height, sort: cover.sort } : null };
 }
 
 const DEFAULT_SETTINGS: Settings = {

@@ -12,7 +12,7 @@ export default async function AdminProducts(props: PageProps<"/admin/urunler">) 
   const { db } = await requireAdmin();
   let query = db
     .from("products")
-    .select("id, slug, name, price, compare_at_price, stock, is_active, is_featured, is_bestseller, category_id, product_images(url, sort)")
+    .select("id, slug, name, price, compare_at_price, stock, is_active, is_featured, is_bestseller, category_id, product_images(url, sort, kind)")
     .order("sort")
     .order("created_at", { ascending: false })
     .limit(1000);
@@ -23,7 +23,7 @@ export default async function AdminProducts(props: PageProps<"/admin/urunler">) 
   if (durum === "tukendi") query = query.eq("stock", 0);
   if (kategori) query = query.eq("category_id", kategori);
   const [{ data }, { data: cats }] = await Promise.all([query, db.from("categories").select("id, name").order("sort")]);
-  let rows = (data ?? []).map((p) => ({ ...p, image: [...(p.product_images ?? [])].sort((a, b) => a.sort - b.sort)[0]?.url ?? null }));
+  let rows = (data ?? []).map((p) => ({ ...p, image: [...(p.product_images ?? [])].sort((a, b) => a.sort - b.sort).find((i) => i.kind !== "arac")?.url ?? null }));
   if (durum === "gorselsiz") rows = rows.filter((r) => !r.image);
 
   return (

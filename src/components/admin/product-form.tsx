@@ -77,13 +77,21 @@ export function ProductForm({ initial, categories, brands }: { initial: ProductP
             </Field>
           </Card>
 
-          <Card title="Görseller" desc="İlk görsel kapak olarak kullanılır. Yüklenen görseller otomatik olarak WebP'ye çevrilir ve küçültülür.">
+          <Card title="Görseller" desc="İlk paspas görseli kapak olarak kullanılır; “Araç” işaretli fotoğraflar yalnızca galeride görünür. Yüklenen görseller otomatik olarak WebP'ye çevrilir ve küçültülür.">
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
               {p.images.map((img, i) => (
                 <div key={img.url} className="group relative aspect-square overflow-hidden rounded-xl bg-surface">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={img.url} alt="" className="h-full w-full object-cover" />
                   {i === 0 ? <span className="absolute top-1.5 left-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-[10.5px] text-white">Kapak</span> : null}
+                  <button
+                    type="button"
+                    onClick={() => set("images", p.images.map((m, j) => (j === i ? { ...m, kind: m.kind === "arac" ? "paspas" : "arac" } : m)))}
+                    className={`absolute top-1.5 right-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-medium ${img.kind === "arac" ? "bg-brand text-white" : "bg-white/90 text-ink"}`}
+                    title="Araç fotoğrafları yalnızca ürün galerisinde gösterilir, kapak olarak kullanılmaz"
+                  >
+                    {img.kind === "arac" ? "Araç" : "Paspas"}
+                  </button>
                   <div className="absolute inset-x-1 bottom-1 flex justify-between">
                     <button type="button" onClick={() => moveImg(i, -1)} className="grid h-7 w-7 place-items-center rounded-full bg-white/90" aria-label="Sola taşı"><ChevronLeft size={14} /></button>
                     <button type="button" onClick={() => set("images", p.images.filter((_, j) => j !== i))} className="grid h-7 w-7 place-items-center rounded-full bg-white/90 text-sale" aria-label="Görseli kaldır"><CloseIcon size={14} /></button>

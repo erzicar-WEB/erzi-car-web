@@ -8,6 +8,10 @@ Kurulum yapıldı. Sıfırdan kurmak gerekirse SQL Editor'de sırayla çalışt�
 - `supabase/migrations/0002_seed.sql` — Wix'ten aktarılan 118 ürün (136 eski kayıt, tekrarlar birleştirildi)
 - `supabase/migrations/0003_harden.sql` — iç fonksiyonların API'den çağrılmasını kapatır
 - `supabase/migrations/0004_rate_limit.sql` — sipariş ve yorum spam sınırı
+- `supabase/migrations/0005_catalog_images.sql` — görsel türü (paspas/araç) ve fiyatsız ürünün yayına alınmasını engelleyen kural
+
+### Üretici kataloğu görselleri
+`scripts/katalog/` PDF’ten çıkarılmış 467 WebP görseli ve eşleşme listesini içerir. `.env.local` içine `SUPABASE_SERVICE_ROLE_KEY` ekleyip `node scripts/katalog/upload.mjs` çalıştırın: görseller `media/katalog/<marka>/` altına yüklenir ve `KAT-xxx` SKU’lu ürünlere bağlanır (tekrar çalıştırmak güvenli). Ayrıntılı eşleşme raporu: `docs/katalog-eslesme.md`.
 
 > "Erzi yönetim" uygulamasının veritabanı bu projeyle hiçbir şekilde ilişkili değildir; ona dokunulmaz.
 

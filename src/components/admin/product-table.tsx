@@ -67,7 +67,10 @@ export function ProductTable({ rows }: { rows: Row[] }) {
                     <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-surface">
                       {r.image ? <Image src={r.image} alt="" fill sizes="44px" className="object-cover" /> : <span className="grid h-full place-items-center text-[10px] text-muted">Görsel yok</span>}
                     </span>
-                    <span className="line-clamp-2 max-w-[420px]">{r.name}</span>
+                    <span className="max-w-[420px]">
+                      <span className="line-clamp-2">{r.name}</span>
+                      {r.price <= 0 ? <span className="mt-0.5 inline-block rounded-full bg-[#fff4e5] px-2 py-0.5 text-[11.5px] font-semibold text-[#b25e09]">Fiyat girilmedi</span> : null}
+                    </span>
                   </Link>
                 </td>
                 <td className="px-3 py-2">

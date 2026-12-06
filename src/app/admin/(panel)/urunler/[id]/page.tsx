@@ -31,7 +31,7 @@ export default async function EditProduct(props: PageProps<"/admin/urunler/[id]"
     const { data: p } = await db
       .from("products")
       .select(
-        `*, product_images(id, url, alt, width, height, sort), product_variants(id, name, color_hex, price, stock, sort, is_active),
+        `*, product_images(id, url, alt, width, height, sort, kind), product_variants(id, name, color_hex, price, stock, sort, is_active),
          product_fitments(year_from, year_to, vehicle_models(name, vehicle_brands(name)))`
       )
       .eq("id", id)
