@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { moderateReview } from "@/app/actions/admin";
 import { formatDate } from "@/lib/format";
 
-type Row = { id: string; author_name: string; rating: number; comment: string; is_approved: boolean; created_at: string; verified_purchase: boolean; photo_url: string | null; user_id: string | null; products: { name: string; slug: string } | null };
+type Row = { id: string; author_name: string; rating: number; comment: string; is_approved: boolean; created_at: string; verified_purchase: boolean; photo_url: string | null; preview: string | null; user_id: string | null; products: { name: string; slug: string } | null };
 
 export function ReviewModeration({ rows }: { rows: Row[] }) {
   const router = useRouter();
@@ -24,12 +24,13 @@ export function ReviewModeration({ rows }: { rows: Row[] }) {
             {r.verified_purchase ? <span className="ml-1 font-semibold text-ok">· Doğrulanmış alıcı</span> : null}
           </p>
           <p className="mt-2 text-[15px]">{r.comment}</p>
-          {r.photo_url ? (
+          {r.preview ? (
             <div className="mt-3 flex items-end gap-3">
-              <a href={r.photo_url} target="_blank" rel="noopener noreferrer">
+              <a href={r.preview} target="_blank" rel="noopener noreferrer">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={r.photo_url} alt="Yorum fotoğrafı" loading="lazy" className="h-28 w-28 rounded-xl object-cover" />
+                <img src={r.preview} alt="Yorum fotoğrafı" loading="lazy" className="h-28 w-28 rounded-xl object-cover" />
               </a>
+              <span className="text-[12.5px] text-muted">{r.photo_url ? "Fotoğraf yayında" : "Fotoğraf gizli — onaylanınca yayınlanır"}</span>
               <button disabled={pending} onClick={() => confirm("Fotoğraf silinsin mi?") && act(r.id, "photo")} className="text-[13.5px] text-sale">Fotoğrafı sil</button>
             </div>
           ) : null}

@@ -51,6 +51,7 @@ export async function Footer() {
           <ul className="space-y-2.5">
             <li><Link href="/hakkimizda" className="hover:text-ink">Hakkımızda</Link></li>
             <li><Link href="/iletisim" className="hover:text-ink">İletişim</Link></li>
+            <li><Link href="/uyelik-ve-kvkk" className="hover:text-ink">Üyelik ve KVKK</Link></li>
             <li><Link href="/sepet" className="hover:text-ink">Sepetim</Link></li>
           </ul>
         </div>

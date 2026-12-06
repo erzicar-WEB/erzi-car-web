@@ -5,8 +5,9 @@ import { submitReview, type ActionResult } from "@/app/actions/shop";
 import { browserClient } from "@/lib/supabase/browser";
 import { StarIcon } from "../ui/icons";
 
-/** Fotoğrafı tarayıcıda en fazla 1200 px WebP'ye küçültür; yalnızca üyenin kendi klasörüne yüklenir (Storage RLS). */
-async function uploadReviewPhoto(file: File, uid: string): Promise<string> {
+/** Fotoğrafı tarayıcıda en fazla 1200 px WebP'ye küçültür ve özel depoda üyenin kendi klasörüne yükler.
+ *  Herkese açık kopyayı yalnızca yönetici onaylarken oluşturur. */
+async function uploadReviewPhoto(file: File, uid: string): Promise<{ path: string; preview: string }> {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Yalnızca JPG, PNG veya WebP fotoğraf yükleyebilirsiniz.");
   if (file.size > 15 * 1024 * 1024) throw new Error("Fotoğraf çok büyük (en fazla 15 MB).");
   const bitmap = await createImageBitmap(file);
@@ -21,14 +22,14 @@ async function uploadReviewPhoto(file: File, uid: string): Promise<string> {
   const path = `${uid}/${crypto.randomUUID()}.webp`;
   const { error } = await db.storage.from("review-photos").upload(path, blob, { contentType: "image/webp", cacheControl: "31536000", upsert: false });
   if (error) throw new Error("Fotoğraf yüklenemedi.");
-  return db.storage.from("review-photos").getPublicUrl(path).data.publicUrl;
+  return { path, preview: URL.createObjectURL(blob) };
 }
 
 export function ReviewForm({ productId }: { productId: string }) {
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(0);
   const [member, setMember] = useState<{ id: string; name: string } | null>(null);
-  const [photo, setPhoto] = useState<string>("");
+  const [photo, setPhoto] = useState<{ path: string; preview: string } | null>(null);
   const [photoMsg, setPhotoMsg] = useState("");
   const [uploading, setUploading] = useState(false);
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(submitReview, null);
@@ -69,7 +70,7 @@ export function ReviewForm({ productId }: { productId: string }) {
     <form action={action} className="max-w-[560px] space-y-4 rounded-[var(--radius-card)] bg-surface p-5">
       <input type="hidden" name="product_id" value={productId} />
       <input type="hidden" name="rating" value={rating} />
-      <input type="hidden" name="photo_url" value={photo} />
+      <input type="hidden" name="photo_path" value={photo?.path ?? ""} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <div>
         <span className="label">Puanınız</span>
@@ -95,8 +96,8 @@ export function ReviewForm({ productId }: { productId: string }) {
           {photo ? (
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo} alt="Yüklenen fotoğraf" className="h-20 w-20 rounded-xl object-cover" />
-              <button type="button" onClick={() => setPhoto("")} className="text-[14px] text-sale">Kaldır</button>
+              <img src={photo.preview} alt="Yüklenen fotoğraf" className="h-20 w-20 rounded-xl object-cover" />
+              <button type="button" onClick={() => setPhoto(null)} className="text-[14px] text-sale">Kaldır</button>
             </div>
           ) : (
             <label className="btn-ghost inline-flex h-11 cursor-pointer px-5 text-[14px]">

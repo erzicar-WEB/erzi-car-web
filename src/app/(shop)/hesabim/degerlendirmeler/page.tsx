@@ -13,11 +13,11 @@ async function MyReviews() {
   const { db, user } = await requireCustomer("/hesabim/degerlendirmeler");
   const { data } = await db
     .from("reviews")
-    .select("id, rating, comment, is_approved, verified_purchase, photo_url, created_at, product:products(name, slug)")
+    .select("id, rating, comment, is_approved, verified_purchase, photo_path, created_at, product:products(name, slug)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(100);
-  const rows = (data ?? []) as unknown as { id: string; rating: number; comment: string; is_approved: boolean; verified_purchase: boolean; photo_url: string | null; created_at: string; product: { name: string; slug: string } | null }[];
+  const rows = (data ?? []) as unknown as { id: string; rating: number; comment: string; is_approved: boolean; verified_purchase: boolean; photo_path: string | null; created_at: string; product: { name: string; slug: string } | null }[];
   if (!rows.length) {
     return <p className="rounded-[var(--radius-card)] bg-surface p-5 text-[14.5px] text-muted-2">Henüz değerlendirme yazmadınız. Satın aldığınız ürünün sayfasından değerlendirme yazabilirsiniz.</p>;
   }
@@ -33,7 +33,7 @@ async function MyReviews() {
             <Stars value={r.rating} size={14} /> {formatDate(r.created_at)} {r.verified_purchase ? <span className="text-ok">· Doğrulanmış alıcı</span> : null}
           </div>
           <p className="mt-2">{r.comment}</p>
-          {r.photo_url ? <p className="mt-1 text-[13px] text-muted">Fotoğraf eklendi</p> : null}
+          {r.photo_path ? <p className="mt-1 text-[13px] text-muted">Fotoğraf eklendi{r.is_approved ? "" : " (onaydan sonra görünür)"}</p> : null}
           <DeleteReviewButton id={r.id} />
         </li>
       ))}

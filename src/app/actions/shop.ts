@@ -17,7 +17,7 @@ export async function submitReview(_: unknown, form: FormData): Promise<ActionRe
   if (!publicClient()) return { ok: false, error: "Şu anda yorum alınamıyor." };
   // Oturumlu istemci: tetikleyici üyeyi (user_id), doğrulanmış alıcıyı ve fotoğraf sahipliğini sunucuda belirler.
   const db = await serverClient();
-  const photo_url = String(form.get("photo_url") ?? "").slice(0, 500) || null;
+  const photo_path = String(form.get("photo_path") ?? "").slice(0, 200) || null;
   const author_name = String(form.get("name") ?? "").trim().slice(0, 60);
   const comment = String(form.get("comment") ?? "").trim().slice(0, 1000);
   const rating = Math.min(5, Math.max(1, Number(form.get("rating")) || 0));
@@ -25,7 +25,7 @@ export async function submitReview(_: unknown, form: FormData): Promise<ActionRe
   if (author_name.length < 2) return { ok: false, error: "Lütfen adınızı yazın." };
   if (comment.length < 5) return { ok: false, error: "Yorumunuz çok kısa." };
   if (!rating) return { ok: false, error: "Lütfen puan verin." };
-  const { error } = await db.from("reviews").insert({ author_name, comment, rating, product_id, photo_url, is_approved: false });
+  const { error } = await db.from("reviews").insert({ author_name, comment, rating, product_id, photo_path, is_approved: false });
   if (error) {
     if (error.code === "23505") return { ok: false, error: "Bu ürün için zaten bir değerlendirmeniz var." };
     if (error.message.includes("zaten gönderildi")) return { ok: false, error: "Bu değerlendirme zaten gönderildi." };

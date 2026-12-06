@@ -11,7 +11,7 @@ const POPULAR = ["Corolla", "Egea", "Passat", "Caddy", "Duster", "Togg", "Tiguan
 
 export function SearchOverlay({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<Hit[] | null>(null);
+  const [result, setResult] = useState<Hit[] | null>(null);
   const [loading, setLoading] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -25,16 +25,13 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     const term = q.trim();
-    if (term.length < 2) {
-      setHits(null);
-      return;
-    }
+    if (term.length < 2) return;
     const ctrl = new AbortController();
-    setLoading(true);
     const id = setTimeout(async () => {
+      setLoading(true);
       try {
         const res = await fetch(`/api/arama?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
-        setHits(await res.json());
+        setResult(await res.json());
       } catch {
         /* iptal edildi */
       } finally {
@@ -46,6 +43,9 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
       ctrl.abort();
     };
   }, [q]);
+
+  // 2 harften kısa aramada sonuç listesi gösterilmez (türetilmiş değer).
+  const hits = q.trim().length < 2 ? null : result ?? [];
 
   const submit = (term: string) => {
     if (!term.trim()) return;

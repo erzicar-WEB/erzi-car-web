@@ -415,15 +415,38 @@ export async function saveSetting(key: "announcement" | "contact" | "social" | "
 export async function moderateReview(id: string, action: "approve" | "hide" | "delete" | "photo"): Promise<R> {
   try {
     const { db } = await requireAdmin();
-    if (action === "delete" || action === "photo") {
-      const { data: r } = await db.from("reviews").select("photo_url").eq("id", id).maybeSingle();
-      const m = r?.photo_url?.match(/\/review-photos\/(.+)$/);
-      if (m) await db.storage.from("review-photos").remove([m[1]]);
+    const { data: r } = await db.from("reviews").select("photo_path, photo_url, user_id").eq("id", id).maybeSingle();
+    if (!r) return { ok: false, error: "Yorum bulunamadı" };
+    // Herkese açık kopya: review-photos-public/<üye>/<yorum>.webp — yalnızca onaylı yorumda bulunur.
+    const publicPath = r.photo_path ? `${r.user_id ?? "misafir"}/${id}.webp` : null;
+    const dropPublic = async () => { if (publicPath) await db.storage.from("review-photos-public").remove([publicPath]); };
+    const dropPrivate = async () => { if (r.photo_path) await db.storage.from("review-photos").remove([r.photo_path]); };
+    let patch: Record<string, unknown>;
+    if (action === "delete") {
+      await dropPublic();
+      await dropPrivate();
+      const { error } = await db.from("reviews").delete().eq("id", id);
+      if (error) throw error;
+      updateTag(TAGS.reviews);
+      return { ok: true };
+    } else if (action === "photo") {
+      await dropPublic();
+      await dropPrivate();
+      patch = { photo_path: null, photo_url: null };
+    } else if (action === "approve") {
+      patch = { is_approved: true };
+      if (r.photo_path && publicPath) {
+        const { data: file, error: dlErr } = await db.storage.from("review-photos").download(r.photo_path);
+        if (dlErr || !file) throw new Error("Yorum fotoğrafı okunamadı");
+        const { error: upErr } = await db.storage.from("review-photos-public").upload(publicPath, file, { contentType: "image/webp", cacheControl: "31536000", upsert: true });
+        if (upErr) throw upErr;
+        patch.photo_url = db.storage.from("review-photos-public").getPublicUrl(publicPath).data.publicUrl;
+      }
+    } else {
+      await dropPublic();
+      patch = { is_approved: false, photo_url: null };
     }
-    const { error } =
-      action === "delete" ? await db.from("reviews").delete().eq("id", id)
-      : action === "photo" ? await db.from("reviews").update({ photo_url: null }).eq("id", id)
-      : await db.from("reviews").update({ is_approved: action === "approve" }).eq("id", id);
+    const { error } = await db.from("reviews").update(patch).eq("id", id);
     if (error) throw error;
     updateTag(TAGS.reviews);
     return { ok: true };

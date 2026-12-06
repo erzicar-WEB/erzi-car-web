@@ -180,11 +180,13 @@ export async function deleteAddress(id: string): Promise<FormState> {
 // ───────── Değerlendirmeler ─────────
 export async function deleteMyReview(id: string): Promise<FormState> {
   const { db, user } = await requireCustomer("/hesabim/degerlendirmeler");
-  const { data } = await db.from("reviews").select("photo_url").eq("id", id).eq("user_id", user.id).maybeSingle();
+  const { data } = await db.from("reviews").select("photo_path").eq("id", id).eq("user_id", user.id).maybeSingle();
   const { error } = await db.from("reviews").delete().eq("id", id).eq("user_id", user.id);
   if (error) return fail("Değerlendirme silinemedi.");
-  const m = data?.photo_url?.match(/\/review-photos\/(.+)$/);
-  if (m) await db.storage.from("review-photos").remove([m[1]]);
+  if (data?.photo_path) {
+    await db.storage.from("review-photos").remove([data.photo_path]);
+    await db.storage.from("review-photos-public").remove([`${user.id}/${id}.webp`]);
+  }
   updateTag(TAGS.reviews);
   return { ok: true, message: "Değerlendirme silindi." };
 }

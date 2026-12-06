@@ -1,6 +1,6 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import type { VehicleBrand } from "@/lib/types";
 import { CloseIcon, FilterIcon } from "../ui/icons";
 
@@ -23,14 +23,21 @@ export function CatalogFilters({ brands, categories, lockedCategory }: { brands:
   const [min, setMin] = useState(sp.get("min") ?? "");
   const [max, setMax] = useState(sp.get("max") ?? "");
 
-  useEffect(() => {
+  // Adres çubuğundaki fiyat aralığı değişince alanlar eşitlenir (render sırasında, efektsiz).
+  const spKey = `${sp.get("min") ?? ""}|${sp.get("max") ?? ""}`;
+  const [lastKey, setLastKey] = useState(spKey);
+  if (lastKey !== spKey) {
+    setLastKey(spKey);
     setMin(sp.get("min") ?? "");
     setMax(sp.get("max") ?? "");
-  }, [sp]);
+  }
 
   const set = (patch: Record<string, string | null>) => {
     const p = new URLSearchParams(sp.toString());
-    for (const [k, v] of Object.entries(patch)) (v ? p.set(k, v) : p.delete(k));
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) p.set(k, v);
+      else p.delete(k);
+    }
     p.delete("sayfa");
     start(() => router.push(`${pathname}${p.size ? `?${p}` : ""}`, { scroll: false }));
   };

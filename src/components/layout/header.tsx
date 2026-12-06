@@ -14,11 +14,13 @@ export function Header({ categories }: { categories: NavCat[] }) {
   const [search, setSearch] = useState(false);
   const { count } = useCart();
   const pathname = usePathname();
-
-  useEffect(() => {
+  // Sayfa değişince menü ve arama kapanır (render sırasında önceki değere göre ayarlama; efekt zinciri yok).
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
     setMenu(false);
     setSearch(false);
-  }, [pathname]);
+  }
 
   useEffect(() => {
     document.documentElement.style.overflow = menu || search ? "hidden" : "";

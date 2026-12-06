@@ -3,9 +3,14 @@ import { Empty, PageHead, Stat, StatusBadge } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 import { formatDate, formatPrice } from "@/lib/format";
 
+/** İstek anındaki tarih (panel sayfası her istekte sunucuda çalışır; önbelleğe alınmaz). */
+function isoDaysAgo(days: number) {
+  return new Date(Date.now() - days * 864e5).toISOString();
+}
+
 export default async function Dashboard() {
   const { db } = await requireAdmin();
-  const since30 = new Date(Date.now() - 30 * 864e5).toISOString();
+  const since30 = isoDaysAgo(30);
   const [orders, recent, products, inactive, lowStock, pendingReviews, items] = await Promise.all([
     db.from("orders").select("status, total, created_at"),
     db.from("orders").select("id, order_no, customer_name, total, status, created_at").order("created_at", { ascending: false }).limit(8),

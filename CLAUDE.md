@@ -18,7 +18,7 @@ Next.js 16 (App Router, `cacheComponents`) · TypeScript · Tailwind v4 · Supab
 ## Mimari notlar
 - Veri: `src/lib/data.ts` (`'use cache'` + `cacheTag`); panel yazımları `src/app/actions/admin.ts` içinde `requireAdmin()` + `updateTag`.
 - Yetki: `admins` tablosu (user_id) + RLS `is_admin()`; e-postaya değil kullanıcı kimliğine dayanır. Müşteri = `customers` satırı olan sıradan auth kullanıcısı; müşteri kendini admin yapamaz, `delete_my_account` adminleri reddeder.
-- Müşteri tabloları (0007–0010): `tr_districts` (81 il/973 ilçe, adres FK), `customers`, `customer_addresses`, `favorites`, `payments`; `orders.user_id`. Hepsi RLS ile yalnızca sahibine (ve admin'e) açık. `reviews` tetikleyicisi onayı, `user_id`, `verified_purchase` ve fotoğraf sahipliğini sunucuda belirler. Sipariş durumu (`status`) ile ödeme durumu (`payment_status` + `payments`) ayrıdır.
+- Müşteri tabloları (0007–0010): `tr_districts` (81 il/973 ilçe, adres FK), `customers`, `customer_addresses`, `favorites`, `payments`; `orders.user_id`. Hepsi RLS ile yalnızca sahibine (ve admin'e) açık. `reviews` tetikleyicisi onayı, `user_id`, `verified_purchase` (yalnızca `status='delivered'` VE `payment_status='alindi'`) ve fotoğraf sahipliğini sunucuda belirler. Yorum fotoğrafı: üye özel `review-photos` deposuna yükler (`photo_path`); yönetici onaylarken `review-photos-public`'e kopyalanır (`photo_url`), onay kalkınca silinir. Onaysız fotoğrafa herkese açık adres verme. Sipariş durumu (`status`) ile ödeme durumu (`payment_status` + `payments`) ayrıdır.
 - Müşteri oturumu: `src/lib/customer.ts` (`requireCustomer`, `safeNext`), işlemler `src/app/actions/account.ts`, e-posta bağlantıları `/auth/callback`. Favoriler: misafirde localStorage, üyede tablo (`src/lib/favorites.ts`). İl/ilçe: `src/lib/tr-locations.ts` (yerel veri, ücretli API yok).
 - `src/proxy.ts`: eski Wix `/product-page/*` → `legacy_slugs` ile 301; `/admin/*` oturum koruması.
 - Çalışma zamanı API'leri (params, searchParams, cookies, usePathname) `<Suspense>` içinde olmalı.
@@ -27,6 +27,8 @@ Next.js 16 (App Router, `cacheComponents`) · TypeScript · Tailwind v4 · Supab
 - Varyant modeli: ürün = araç + desen; `colors`, `heels`, `mat_types` dizileri gerçekten var olan seçenekler (otomatik kombinasyon üretme). Halılı ⇒ metal topuk. Varyant görselleri `product_images.color/mat_type` ile etiketli; kapak hiçbir zaman araç (`kind='arac'`) veya varyant görseli değildir. `review_note` dolu ürün yayına alınamaz.
 - Ön işlemede `Date.now()` kullanma: istemci bileşenleri saati `usePricing().now` üzerinden alır (sunucuda `settings.cached_at`).
 - Şema değişikliği: `supabase/migrations/` altına yeni numaralı dosya ekle ve uygula.
+- Yayın hazırlığı aşaması: yeni özellik ekleme, ürün/fiyat/kampanya/görsel/tasarım değiştirme, kart ödemesine başlama. Yasal sayfalara şirket bilgisi uydurma (eksikler: `docs/yayin-hazirligi.md`). E-posta şablonları `supabase/templates/` (panelden elle yüklenir).
+- `npx eslint src` temiz tutulmalı (efekt içinde senkron setState yerine render sırasında önceki değere göre ayarlama).
 
 ## Komutlar (Windows'ta önce `$env:Path = "C:\Program Files\nodejs;" + $env:Path`)
 - `npm run dev` / `npm run build` / `npm run start`
