@@ -3,6 +3,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { TAGS } from "@/lib/data";
+import { ORDER_PAYMENT_STATUS, type OrderPaymentStatus } from "@/lib/payments";
 import { slugify } from "@/lib/slug";
 
 type R<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
@@ -327,10 +328,10 @@ export async function deleteModel(id: string): Promise<R> {
 }
 
 // ───────────── Siparişler ─────────────
-export async function updateOrder(id: string, patch: { status?: string; admin_note?: string; payment_status?: "bekliyor" | "alindi" | "iade" }): Promise<R> {
+export async function updateOrder(id: string, patch: { status?: string; admin_note?: string; payment_status?: OrderPaymentStatus }): Promise<R> {
   try {
     const { db } = await requireAdmin();
-    if (patch.payment_status && !["bekliyor", "alindi", "iade"].includes(patch.payment_status)) return { ok: false, error: "Geçersiz ödeme durumu" };
+    if (patch.payment_status && !ORDER_PAYMENT_STATUS.includes(patch.payment_status)) return { ok: false, error: "Geçersiz ödeme durumu" };
     const { data: before } = await db.from("orders").select("status").eq("id", id).single();
     const { error } = await db.from("orders").update(patch).eq("id", id);
     if (error) throw error;
@@ -411,10 +412,18 @@ export async function saveSetting(key: "announcement" | "contact" | "social" | "
 }
 
 // ───────────── Yorumlar ─────────────
-export async function moderateReview(id: string, action: "approve" | "hide" | "delete"): Promise<R> {
+export async function moderateReview(id: string, action: "approve" | "hide" | "delete" | "photo"): Promise<R> {
   try {
     const { db } = await requireAdmin();
-    const { error } = action === "delete" ? await db.from("reviews").delete().eq("id", id) : await db.from("reviews").update({ is_approved: action === "approve" }).eq("id", id);
+    if (action === "delete" || action === "photo") {
+      const { data: r } = await db.from("reviews").select("photo_url").eq("id", id).maybeSingle();
+      const m = r?.photo_url?.match(/\/review-photos\/(.+)$/);
+      if (m) await db.storage.from("review-photos").remove([m[1]]);
+    }
+    const { error } =
+      action === "delete" ? await db.from("reviews").delete().eq("id", id)
+      : action === "photo" ? await db.from("reviews").update({ photo_url: null }).eq("id", id)
+      : await db.from("reviews").update({ is_approved: action === "approve" }).eq("id", id);
     if (error) throw error;
     updateTag(TAGS.reviews);
     return { ok: true };

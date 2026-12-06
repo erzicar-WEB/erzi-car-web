@@ -9,6 +9,7 @@ import { MenuIcon, CloseIcon } from "../ui/icons";
 export const ADMIN_LINKS = [
   { href: "/admin", label: "Genel Bakış" },
   { href: "/admin/siparisler", label: "Siparişler" },
+  { href: "/admin/musteriler", label: "Müşteriler" },
   { href: "/admin/urunler", label: "Ürünler" },
   { href: "/admin/kategoriler", label: "Kategoriler" },
   { href: "/admin/araclar", label: "Araç Uyumluluğu" },

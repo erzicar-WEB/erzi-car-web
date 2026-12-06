@@ -3,7 +3,7 @@ import { Empty, ORDER_STATUS, PageHead, StatusBadge } from "@/components/admin/u
 import { requireAdmin } from "@/lib/admin";
 import { formatDate, formatPrice } from "@/lib/format";
 
-const PAY_STATUS: Record<string, string> = { bekliyor: "Bekliyor", alindi: "Alındı", iade: "İade" };
+const PAY_STATUS: Record<string, string> = { bekliyor: "Bekliyor", alindi: "Alındı", iade: "İade", basarisiz: "Başarısız", iptal: "İptal" };
 
 export default async function Orders(props: PageProps<"/admin/siparisler">) {
   const sp = await props.searchParams;
@@ -11,11 +11,13 @@ export default async function Orders(props: PageProps<"/admin/siparisler">) {
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const odeme = typeof sp.odeme === "string" ? sp.odeme : "";
   const tahsilat = typeof sp.tahsilat === "string" ? sp.tahsilat : "";
+  const uye = sp.uye === "1";
   const { db } = await requireAdmin();
   let query = db.from("orders").select("id, order_no, customer_name, phone, city, total, status, payment_method, payment_status, created_at").order("created_at", { ascending: false }).limit(300);
   if (durum) query = query.eq("status", durum);
+  if (uye) query = query.not("user_id", "is", null);
   if (odeme === "iban" || odeme === "kapida") query = query.eq("payment_method", odeme);
-  if (["bekliyor", "alindi", "iade"].includes(tahsilat)) query = query.eq("payment_status", tahsilat);
+  if (Object.keys(PAY_STATUS).includes(tahsilat)) query = query.eq("payment_status", tahsilat);
   if (q) query = query.or(`order_no.ilike.%${q.replace(/[%,()]/g, "")}%,customer_name.ilike.%${q.replace(/[%,()]/g, "")}%,phone.ilike.%${q.replace(/[%,()]/g, "")}%`);
   const { data } = await query;
   return (
@@ -39,7 +41,10 @@ export default async function Orders(props: PageProps<"/admin/siparisler">) {
           <option value="bekliyor">Ödeme bekleniyor</option>
           <option value="alindi">Ödeme alındı</option>
           <option value="iade">İade</option>
+          <option value="basarisiz">Başarısız</option>
+          <option value="iptal">İptal</option>
         </select>
+        <label className="flex h-11 items-center gap-2 rounded-full bg-surface px-4 text-[14px]"><input type="checkbox" name="uye" value="1" defaultChecked={uye} className="h-4 w-4" /> Yalnızca üye siparişleri</label>
         <button className="btn-dark h-11">Ara</button>
       </form>
       {data?.length ? (

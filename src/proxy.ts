@@ -18,8 +18,8 @@ async function legacyRedirect(req: NextRequest) {
   return NextResponse.redirect(new URL("/urunler", req.url), 301);
 }
 
-/** Admin oturumunu yeniler ve giriş yapmamış kullanıcıyı giriş sayfasına yönlendirir. */
-async function adminGuard(req: NextRequest) {
+/** Oturumu yeniler; giriş yapmamış kullanıcıyı ilgili giriş sayfasına yönlendirir (admin ve müşteri ayrı). */
+async function sessionGuard(req: NextRequest) {
   let res = NextResponse.next({ request: req });
   if (!URL_ || !KEY) return res;
   const supabase = createServerClient(URL_, KEY, {
@@ -33,19 +33,29 @@ async function adminGuard(req: NextRequest) {
     },
   });
   const { data } = await supabase.auth.getUser();
-  const isLogin = req.nextUrl.pathname === "/admin/giris";
-  if (!data.user && !isLogin) {
-    const url = new URL("/admin/giris", req.url);
-    return NextResponse.redirect(url);
+  const path = req.nextUrl.pathname;
+  if (path.startsWith("/admin")) {
+    if (!data.user && path !== "/admin/giris") return NextResponse.redirect(new URL("/admin/giris", req.url));
+    return res;
   }
+  // Müşteri alanı: /hesabim ve /sifre-yenile oturum ister; giriş/kayıt sayfaları oturum varsa hesaba gider.
+  if (path.startsWith("/hesabim") || path === "/sifre-yenile") {
+    if (!data.user) {
+      const url = new URL("/giris", req.url);
+      url.searchParams.set("next", path);
+      return NextResponse.redirect(url);
+    }
+    return res;
+  }
+  if ((path === "/giris" || path === "/kayit") && data.user) return NextResponse.redirect(new URL("/hesabim", req.url));
   return res;
 }
 
 export async function proxy(req: NextRequest) {
   if (req.nextUrl.pathname.startsWith("/product-page/")) return legacyRedirect(req);
-  return adminGuard(req);
+  return sessionGuard(req);
 }
 
 export const config = {
-  matcher: ["/product-page/:path*", "/admin/:path*"],
+  matcher: ["/product-page/:path*", "/admin/:path*", "/hesabim/:path*", "/hesabim", "/sifre-yenile", "/giris", "/kayit"],
 };

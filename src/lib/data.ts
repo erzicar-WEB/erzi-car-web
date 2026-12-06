@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { publicClient } from "./supabase/public";
 import { trNormalize } from "./slug";
 import { DEFAULT_CAMPAIGN, DEFAULT_PRICING, type Pattern } from "./pricing";
-import type { Banner, CatalogQuery, Category, Product, ProductCardData, Review, Settings, VehicleBrand } from "./types";
+import type { Banner, CatalogQuery, Category, Product, ProductCardData, Review, ReviewStats, Settings, VehicleBrand } from "./types";
 
 export const TAGS = { catalog: "catalog", home: "home", settings: "settings", reviews: "reviews" } as const;
 export const PAGE_SIZE = 24;
@@ -295,10 +295,34 @@ export async function getReviews(productId?: string, limit = 6): Promise<Review[
   cacheTag(TAGS.reviews);
   const db = publicClient();
   if (!db) return [];
-  let q = db.from("reviews").select("id, author_name, rating, comment, created_at, product:products(slug, name)").eq("is_approved", true).order("created_at", { ascending: false }).limit(limit);
+  let q = db.from("reviews").select("id, author_name, rating, comment, created_at, verified_purchase, photo_url, product:products(slug, name)").eq("is_approved", true).order("created_at", { ascending: false }).limit(limit);
   if (productId) q = q.eq("product_id", productId);
   const { data } = await q;
   return (data ?? []) as unknown as Review[];
+}
+
+const NO_STATS: ReviewStats = { count: 0, average: 0, dist: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } };
+/** Yalnızca onaylı yorumlardan puan özeti (ortalama, toplam, yıldız dağılımı). */
+export async function getReviewStats(productId: string): Promise<ReviewStats> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(TAGS.reviews);
+  const db = publicClient();
+  if (!db) return NO_STATS;
+  const { data } = await db.rpc("review_stats", { p_product: productId });
+  if (!data) return NO_STATS;
+  const d = data as { count: number; average: number | string; dist: ReviewStats["dist"] };
+  return { count: Number(d.count) || 0, average: Number(d.average) || 0, dist: d.dist };
+}
+
+/** Favoriler sayfası için: verilen kimliklerdeki yayındaki ürünler (en fazla 300). */
+export async function getCardsByIds(ids: string[]): Promise<ProductCardData[]> {
+  const db = publicClient();
+  const clean = ids.filter((i) => /^[0-9a-f-]{36}$/i.test(i)).slice(0, 300);
+  if (!db || !clean.length) return [];
+  const { data } = await db.from("products").select(CARD_SELECT).eq("is_active", true).in("id", clean);
+  const rows = ((data ?? []) as unknown as CardRow[]).map(toCard);
+  return clean.map((id) => rows.find((r) => r.id === id)).filter((r): r is ProductCardData => !!r);
 }
 
 export async function getAllProductSlugs(): Promise<{ slug: string; updated_at: string }[]> {

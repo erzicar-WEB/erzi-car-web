@@ -4,12 +4,12 @@ import { useTransition } from "react";
 import { moderateReview } from "@/app/actions/admin";
 import { formatDate } from "@/lib/format";
 
-type Row = { id: string; author_name: string; rating: number; comment: string; is_approved: boolean; created_at: string; products: { name: string; slug: string } | null };
+type Row = { id: string; author_name: string; rating: number; comment: string; is_approved: boolean; created_at: string; verified_purchase: boolean; photo_url: string | null; user_id: string | null; products: { name: string; slug: string } | null };
 
 export function ReviewModeration({ rows }: { rows: Row[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const act = (id: string, a: "approve" | "hide" | "delete") => start(async () => { await moderateReview(id, a); router.refresh(); });
+  const act = (id: string, a: "approve" | "hide" | "delete" | "photo") => start(async () => { await moderateReview(id, a); router.refresh(); });
   return (
     <ul className="space-y-3">
       {rows.map((r) => (
@@ -19,7 +19,20 @@ export function ReviewModeration({ rows }: { rows: Row[] }) {
             <span>{r.is_approved ? "Yayında" : "Onay bekliyor"}</span>
           </div>
           {r.products ? <p className="mt-1 text-[13px] text-muted">{r.products.name}</p> : null}
+          <p className="mt-1 text-[12.5px] text-muted">
+            {r.user_id ? "Üye" : "Misafir"}
+            {r.verified_purchase ? <span className="ml-1 font-semibold text-ok">· Doğrulanmış alıcı</span> : null}
+          </p>
           <p className="mt-2 text-[15px]">{r.comment}</p>
+          {r.photo_url ? (
+            <div className="mt-3 flex items-end gap-3">
+              <a href={r.photo_url} target="_blank" rel="noopener noreferrer">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={r.photo_url} alt="Yorum fotoğrafı" loading="lazy" className="h-28 w-28 rounded-xl object-cover" />
+              </a>
+              <button disabled={pending} onClick={() => confirm("Fotoğraf silinsin mi?") && act(r.id, "photo")} className="text-[13.5px] text-sale">Fotoğrafı sil</button>
+            </div>
+          ) : null}
           <div className="mt-3 flex gap-4 text-[14px]">
             {r.is_approved ? (
               <button disabled={pending} onClick={() => act(r.id, "hide")} className="text-ink/70">Yayından kaldır</button>

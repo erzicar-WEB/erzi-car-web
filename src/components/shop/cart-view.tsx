@@ -10,10 +10,15 @@ import { orderMessage, whatsappUrl } from "@/lib/whatsapp";
 import { BagIcon, CheckIcon, MinusIcon, PlusIcon, TrashIcon, WhatsAppIcon } from "../ui/icons";
 import { MatArt } from "./mat-art";
 import { usePricing } from "./pricing-context";
+import { browserClient } from "@/lib/supabase/browser";
 
-type Form = { name: string; phone: string; city: string; district: string; address: string; note: string };
-const EMPTY: Form = { name: "", phone: "", city: "", district: "", address: "", note: "" };
+type Saved = AddressValue & { id: string; title: string; full_name: string; phone: string; is_default: boolean };
+import { AddressFields, EMPTY_ADDRESS, type AddressValue } from "./location-picker";
 
+type Form = { name: string; phone: string; email: string; note: string };
+const EMPTY: Form = { name: "", phone: "", email: "", note: "" };
+
+const pickAddr = (a: AddressValue): AddressValue => ({ city: a.city, district: a.district, neighborhood: a.neighborhood, street: a.street, building_no: a.building_no ?? "", apartment_no: a.apartment_no ?? "", address_note: a.address_note ?? "" });
 const toInput = (items: CartItem[]) => items.map((i) => ({ product_id: i.productId, quantity: i.quantity, color: i.color, heel: i.heel, mat_type: i.mat }));
 const optionsOf = (i: Pick<CartItem, "pattern" | "color" | "heel" | "mat">) =>
   [i.pattern ? PATTERN_LABEL[i.pattern] : null, COLOR_LABEL[i.color], i.mat === "halili" ? MAT_LABEL.halili : HEEL_LABEL[i.heel]].filter(Boolean).join(" · ");
@@ -33,6 +38,33 @@ export function CartView({ whatsapp, siteUrl }: { whatsapp: string; siteUrl: str
   const { items, count } = useCart();
   const { pricing } = usePricing();
   const [form, setForm] = useState<Form>(EMPTY);
+  const [addr, setAddr] = useState<AddressValue>(EMPTY_ADDRESS);
+  const [member, setMember] = useState<{ email: string } | null>(null);
+  const [saved, setSaved] = useState<Saved[]>([]);
+
+  // Üye ise profil ve kayıtlı adresleri doldur (RLS: yalnızca kendi kayıtları okunur).
+  useEffect(() => {
+    const db = browserClient();
+    db.auth.getSession().then(async ({ data }) => {
+      const u = data.session?.user;
+      if (!u) return;
+      setMember({ email: u.email ?? "" });
+      const [{ data: c }, { data: list }] = await Promise.all([
+        db.from("customers").select("first_name, last_name, phone").eq("id", u.id).maybeSingle(),
+        db.from("customer_addresses").select("*").order("is_default", { ascending: false }).order("created_at"),
+      ]);
+      const rows = ((list ?? []) as Saved[]).map((a) => ({ ...a, building_no: a.building_no ?? "", apartment_no: a.apartment_no ?? "", address_note: a.address_note ?? "" }));
+      setSaved(rows);
+      const d = rows[0];
+      setForm((f) => ({
+        ...f,
+        email: f.email || (u.email ?? ""),
+        name: f.name || d?.full_name || [c?.first_name, c?.last_name].filter(Boolean).join(" "),
+        phone: f.phone || d?.phone || c?.phone || "",
+      }));
+      if (d) setAddr((a) => (a.city ? a : pickAddr(d)));
+    });
+  }, []);
   const [payment, setPayment] = useState<Payment>("iban");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
@@ -63,8 +95,12 @@ export function CartView({ whatsapp, siteUrl }: { whatsapp: string; siteUrl: str
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!addr.city || !addr.district) {
+      setError("Lütfen listeden il ve ilçe seçin.");
+      return;
+    }
     start(async () => {
-      const res = await createOrder({ ...form, payment, items: toInput(items) });
+      const res = await createOrder({ ...form, ...addr, payment, items: toInput(items) });
       if (!res.ok) {
         setError(res.error);
         return;
@@ -173,14 +209,35 @@ export function CartView({ whatsapp, siteUrl }: { whatsapp: string; siteUrl: str
           </fieldset>
 
           <h2 id="teslimat" className="mt-6 text-[20px] font-semibold tracking-tight">Teslimat bilgileri</h2>
+          {member ? (
+            saved.length ? (
+              <label className="mt-3 block">
+                <span className="label">Kayıtlı adreslerim</span>
+                <select
+                  className="input"
+                  defaultValue={saved[0].id}
+                  onChange={(e) => {
+                    const a = saved.find((x) => x.id === e.target.value);
+                    if (a) {
+                      setAddr(pickAddr(a));
+                      setForm((f) => ({ ...f, name: a.full_name, phone: a.phone }));
+                    }
+                  }}
+                >
+                  {saved.map((a) => <option key={a.id} value={a.id}>{a.title} — {a.district} / {a.city}</option>)}
+                </select>
+              </label>
+            ) : (
+              <p className="mt-2 text-[13px] text-muted"><Link href="/hesabim/adresler" className="text-brand">Adres kaydederek</Link> sonraki siparişlerinizi hızlandırabilirsiniz.</p>
+            )
+          ) : (
+            <p className="mt-2 text-[13px] text-muted">Üye olmadan sipariş verebilirsiniz. <Link href="/giris?next=/sepet" className="text-brand">Giriş yapın</Link> veya <Link href="/kayit" className="text-brand">üye olun</Link>, siparişlerinizi takip edin.</p>
+          )}
           <div className="mt-4 space-y-3">
             <label className="block"><span className="label">Ad Soyad</span><input required minLength={3} autoComplete="name" className="input" {...field("name")} /></label>
             <label className="block"><span className="label">Telefon</span><input required type="tel" inputMode="tel" autoComplete="tel" placeholder="05xx xxx xx xx" pattern="[0-9 +()\-]{10,}" className="input" {...field("phone")} /></label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block"><span className="label">İl</span><input required autoComplete="address-level1" className="input" {...field("city")} /></label>
-              <label className="block"><span className="label">İlçe</span><input autoComplete="address-level2" className="input" {...field("district")} /></label>
-            </div>
-            <label className="block"><span className="label">Açık adres</span><textarea required minLength={10} rows={3} autoComplete="street-address" className="input h-auto py-3" {...field("address")} /></label>
+            <label className="block"><span className="label">E-posta (isteğe bağlı)</span><input type="email" autoComplete="email" className="input" {...field("email")} /></label>
+            <AddressFields value={addr} onChange={setAddr} />
             <label className="block"><span className="label">Not (isteğe bağlı)</span><input className="input" placeholder="Ör. araç şasi bilgisi" {...field("note")} /></label>
           </div>
 

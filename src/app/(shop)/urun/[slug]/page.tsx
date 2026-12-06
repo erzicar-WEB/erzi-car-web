@@ -6,13 +6,14 @@ import { BuyBox } from "@/components/shop/buy-box";
 import { Gallery } from "@/components/shop/gallery";
 import { Shelf, ShelfSkeleton } from "@/components/shop/shelf";
 import { ReviewForm } from "@/components/shop/review-form";
+import { ReviewCard, ReviewSummary } from "@/components/shop/review-list";
 import { Stars } from "@/components/shop/stars";
 import { VariantProvider } from "@/components/shop/variant-context";
 import { featureList, startingPrice } from "@/lib/pricing";
-import { getAllProductSlugs, getProduct, getRelated, getReviews, getSettings } from "@/lib/data";
+import { getAllProductSlugs, getProduct, getRelated, getReviewStats, getReviews, getSettings } from "@/lib/data";
 import { isInStock, yearsLabel } from "@/lib/format";
 import { SITE_URL } from "@/lib/supabase/env";
-import type { Product } from "@/lib/types";
+import type { Product, ReviewStats } from "@/lib/types";
 
 /** Mevcut ürün sayfaları derlemede hazırlanır; panelden eklenen yeni ürünler ilk ziyarette üretilip önbelleğe alınır. */
 export async function generateStaticParams() {
@@ -33,7 +34,7 @@ export async function generateMetadata(props: PageProps<"/urun/[slug]">): Promis
   };
 }
 
-function ProductJsonLd({ p, reviews, price }: { p: Product; reviews: { rating: number }[]; price: number }) {
+function ProductJsonLd({ p, stats, price }: { p: Product; stats: ReviewStats; price: number }) {
   const data: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -52,8 +53,8 @@ function ProductJsonLd({ p, reviews, price }: { p: Product; reviews: { rating: n
       itemCondition: "https://schema.org/NewCondition",
     },
   };
-  if (reviews.length) {
-    data.aggregateRating = { "@type": "AggregateRating", ratingValue: (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1), reviewCount: reviews.length };
+  if (stats.count) {
+    data.aggregateRating = { "@type": "AggregateRating", ratingValue: stats.average.toFixed(1), reviewCount: stats.count };
   }
   const crumbs = {
     "@context": "https://schema.org",
@@ -76,14 +77,13 @@ async function ProductDetail(props: PageProps<"/urun/[slug]">) {
   const { slug } = await props.params;
   const p = await getProduct(slug);
   if (!p) notFound();
-  const [settings, reviews] = await Promise.all([getSettings(), getReviews(p.id, 20)]);
+  const [settings, reviews, stats] = await Promise.all([getSettings(), getReviews(p.id, 20), getReviewStats(p.id)]);
   const start = startingPrice(p, settings.pricing, settings.campaign, settings.cached_at ?? 0).price;
   const features = p.pattern ? featureList(p.pattern, p.mat_types) : p.specs ?? [];
-  const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
 
   return (
     <>
-      {p.price > 0 ? <ProductJsonLd p={p} reviews={reviews} price={start} /> : null}
+      {p.price > 0 ? <ProductJsonLd p={p} stats={stats} price={start} /> : null}
       <div className="container-x pt-4 sm:pt-8">
         <nav aria-label="Konum" className="mb-4 line-clamp-1 text-[13px] text-muted">
           <Link href="/" className="hover:text-ink">Ana Sayfa</Link>
@@ -106,9 +106,9 @@ async function ProductDetail(props: PageProps<"/urun/[slug]">) {
           <div className="pb-6">
             {p.category ? <p className="eyebrow mb-2">{p.category.name}</p> : null}
             <h1 className="text-[26px] leading-[1.15] font-semibold tracking-[-0.02em] sm:text-[34px]">{p.name}</h1>
-            {reviews.length ? (
+            {stats.count ? (
               <a href="#degerlendirmeler" className="mt-2 inline-flex items-center gap-2 text-[14px] text-muted hover:text-ink">
-                <Stars value={avg} size={15} /> {avg.toFixed(1)} · {reviews.length} değerlendirme
+                <Stars value={stats.average} size={15} /> {stats.average.toFixed(1)} · {stats.count} değerlendirme
               </a>
             ) : null}
             {p.short_description ? <p className="mt-4 text-[16px] leading-relaxed text-ink/75">{p.short_description}</p> : null}
@@ -162,22 +162,12 @@ async function ProductDetail(props: PageProps<"/urun/[slug]">) {
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 id="yorum-baslik" className="section-title">Değerlendirmeler</h2>
-              {reviews.length ? (
-                <p className="mt-2 flex items-center gap-2 text-[15px] text-muted"><Stars value={avg} /> {avg.toFixed(1)} / 5 · {reviews.length} değerlendirme</p>
-              ) : (
-                <p className="mt-2 text-[15px] text-muted">Bu ürün için henüz değerlendirme yok.</p>
-              )}
+              <ReviewSummary stats={stats} />
             </div>
           </div>
           {reviews.length ? (
             <div className="mb-8 grid gap-3 sm:grid-cols-2">
-              {reviews.map((r) => (
-                <figure key={r.id} className="rounded-[var(--radius-card)] bg-surface p-5">
-                  <Stars value={r.rating} size={15} />
-                  <blockquote className="mt-2 text-[15px] leading-relaxed">{r.comment}</blockquote>
-                  <figcaption className="mt-3 text-[13px] font-semibold">{r.author_name}</figcaption>
-                </figure>
-              ))}
+              {reviews.map((r) => <ReviewCard key={r.id} r={r} />)}
             </div>
           ) : null}
           <ReviewForm productId={p.id} />

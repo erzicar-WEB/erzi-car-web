@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "../ui/logo";
-import { BagIcon, CloseIcon, MenuIcon, SearchIcon, ChevronRight } from "../ui/icons";
+import { BagIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon, ChevronRight, UserIcon } from "../ui/icons";
 import { useCart } from "@/lib/cart";
 import { SearchOverlay } from "./search-overlay";
 
@@ -63,6 +63,12 @@ export function Header({ categories }: { categories: NavCat[] }) {
             <button onClick={() => setSearch(true)} aria-label="Ara" className="grid h-11 w-11 place-items-center rounded-full text-ink/80 hover:bg-black/[0.04] hover:text-ink">
               <SearchIcon />
             </button>
+            <Link href="/favoriler" aria-label="Favorilerim" className="hidden h-11 w-11 place-items-center rounded-full text-ink/80 hover:bg-black/[0.04] hover:text-ink sm:grid">
+              <HeartIcon />
+            </Link>
+            <Link href="/hesabim" aria-label="Hesabım" className="grid h-11 w-11 place-items-center rounded-full text-ink/80 hover:bg-black/[0.04] hover:text-ink">
+              <UserIcon />
+            </Link>
             <Link href="/sepet" aria-label={`Sepet, ${count} ürün`} className="relative grid h-11 w-11 place-items-center rounded-full text-ink/80 hover:bg-black/[0.04] hover:text-ink">
               <BagIcon />
               {count > 0 ? (
@@ -117,6 +123,7 @@ export function HeaderFallback() {
         </Link>
         <div className="-mr-2 flex items-center">
           <span className="grid h-11 w-11 place-items-center text-ink/80"><SearchIcon /></span>
+          <span className="grid h-11 w-11 place-items-center text-ink/80"><UserIcon /></span>
           <Link href="/sepet" aria-label="Sepet" className="grid h-11 w-11 place-items-center text-ink/80"><BagIcon /></Link>
           <span className="grid h-11 w-11 place-items-center text-ink/80 lg:hidden"><MenuIcon /></span>
         </div>

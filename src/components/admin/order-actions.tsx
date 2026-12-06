@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { deleteOrder, updateOrder } from "@/app/actions/admin";
 import { ORDER_STATUS } from "./ui";
 
-type PayStatus = "bekliyor" | "alindi" | "iade";
+import { PAYMENT_STATUS_LABEL } from "@/lib/order-status";
+import { ORDER_PAYMENT_STATUS, type OrderPaymentStatus as PayStatus } from "@/lib/payments";
 export function OrderActions({ id, status, note, paymentStatus }: { id: string; status: string; note: string; paymentStatus: PayStatus }) {
   const [ps, setPs] = useState<PayStatus>(paymentStatus);
   const router = useRouter();
@@ -22,9 +23,7 @@ export function OrderActions({ id, status, note, paymentStatus }: { id: string; 
       <label className="mt-4 block">
         <span className="label">Ödeme durumu</span>
         <select className="input" value={ps} onChange={(e) => setPs(e.target.value as PayStatus)}>
-          <option value="bekliyor">Ödeme bekleniyor</option>
-          <option value="alindi">Ödeme alındı</option>
-          <option value="iade">İade edildi</option>
+          {ORDER_PAYMENT_STATUS.map((k) => <option key={k} value={k}>{PAYMENT_STATUS_LABEL[k]}</option>)}
         </select>
       </label>
       <label className="mt-4 block"><span className="label">Yönetici notu (müşteri görmez)</span><textarea rows={3} className="input h-auto py-3" value={n} onChange={(e) => setN(e.target.value)} /></label>

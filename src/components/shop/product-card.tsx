@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ProductCardData } from "@/lib/types";
 import { isInStock } from "@/lib/format";
+import { FavButton } from "./fav-button";
 import { MatArt } from "./mat-art";
 import { CampaignChip, CardPrice } from "./pricing-context";
 
@@ -31,6 +32,7 @@ export function ProductCard({ p, priority = false, sizes = "(min-width:1024px) 2
           <CampaignChip />
           {p.is_bestseller ? <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-ink backdrop-blur">Çok satan</span> : null}
         </div>
+        <FavButton productId={p.id} name={p.name} />
         {!stock ? <span className="absolute right-3 bottom-3 rounded-full bg-ink/80 px-2.5 py-1 text-[11px] font-medium text-white">Tükendi</span> : null}
       </div>
       <div className="px-1 pt-3">

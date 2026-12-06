@@ -7,6 +7,7 @@ import { COLOR_HEX, COLOR_LABEL, HEEL_LABEL, MAT_LABEL, PATTERN_LABEL, unitPrice
 import type { Product } from "@/lib/types";
 import { orderMessage, whatsappUrl } from "@/lib/whatsapp";
 import { CheckIcon, MinusIcon, PlusIcon, WhatsAppIcon } from "../ui/icons";
+import { FavButton } from "./fav-button";
 import { PriceTag, usePricing } from "./pricing-context";
 import { useVariant, type Selection } from "./variant-context";
 
@@ -147,6 +148,7 @@ export function BuyBox({ product, whatsapp, siteUrl }: { product: Product; whats
         <button onClick={add} disabled={!available} className="btn-primary h-12 flex-1 text-[16px]">
           {added ? (<><CheckIcon size={20} /> Sepete eklendi</>) : "Sepete ekle"}
         </button>
+        <FavButton productId={product.id} name={product.name} variant="detail" />
       </div>
       <a href={waOrder} target="_blank" rel="noopener noreferrer" className="btn-whatsapp mt-3 h-12 w-full text-[15px]">
         <WhatsAppIcon size={19} /> WhatsApp’tan sipariş ver

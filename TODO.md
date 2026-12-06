@@ -11,7 +11,15 @@
 - [ ] Panel testini kendi şifrenizle çalıştırın (şifre koda/sohbete yazılmaz):
       `$env:ADMIN_EMAIL="erzicar@gmail.com"; $env:ADMIN_PASSWORD="..."; npx playwright test admin --project=masaustu-1440`
       Test kendi oluşturduğu deneme ürününü sonunda siler.
-- [ ] Supabase → Authentication → Sign In / Providers → "Allow new users to sign up" kapatın; "Confirm email" açık kalsın.
+- [ ] **Müşteri üyeliği için Supabase Auth ayarları (V2):**
+      • Authentication → Sign In / Providers: "Allow new users to sign up" **açık** kalmalı (müşteri kaydı için), "Confirm email" **açık**.
+      • Authentication → URL Configuration: Site URL `https://www.erzicar.com`; Redirect URLs: `http://localhost:3000/auth/callback`, `https://www.erzicar.com/auth/callback` (Netlify önizleme adresi de eklenebilir).
+      • Varsayılan e-posta gönderim sınırı düşüktür (saatte birkaç e-posta); canlıya çıkmadan özel SMTP (ücretsiz katmanlı bir sağlayıcı) tanımlayın.
+      • E-posta şablonlarını Türkçeleştirin (Authentication → Emails).
+      • Kayıt/doğrulama/şifre sıfırlama akışını kendi e-postanızla bir kez deneyin (testlerde sahte e-posta kullanılmadı).
+- [ ] **KVKK metni:** `/uyelik-ve-kvkk` bilgilendirme amaçlı yazıldı; şirket unvanı, adres, MERSİS/VERBİS bilgisi ve veri sorumlusu iletişimi eklenmeli (hukuki kontrol önerilir).
+- [ ] Yorum fotoğrafları onaydan önce de doğrudan URL ile erişilebilir (yalnızca sitede listelenmez). Uygunsuz fotoğrafı Panel → Yorumlar'dan silin.
+- [ ] Sonra: Google/Apple ile giriş; kart ödemesi (iyzico/PayTR) — `src/lib/payments.ts` arayüzü ve `payments` tablosu hazır, sağlayıcı sözleşmesi ve anahtarlar gerekiyor.
 - [x] Katalog görselleri yüklendi (467). `SUPABASE_SERVICE_ROLE_KEY` `.env.local`'den kaldırıldı; script tekrar gerekirse geçici olarak eklenip sonra silinmeli.
 - [x] Fiyatlandırma merkezi kurala taşındı (0006): standart 4.700, metal +100, halılı 5.900, kapıda +100; eski 6.199 kaldırıldı.
 - [ ] **Kampanya indirim iddiası:** “30 günlük en düşük fiyat” doğrulanana kadar `history_verified=false`; kampanya fiyatı (4.200) uygulanıyor ama üstü çizili fiyat/“500 TL indirim” yazısı gösterilmiyor. Doğrulayınca Panel → Fiyat & Kampanya'dan işaretleyin.

@@ -8,7 +8,8 @@ Next.js 16 (App Router, `cacheComponents`) · TypeScript · Tailwind v4 · Supab
 - Basit, hızlı, premium, güvenli. Kullanıcı onayı olmadan yeni özellik, ücretli servis veya abonelik ekleme.
 - Canlı alan adını/DNS'i onay olmadan değiştirme. Hosting Netlify (Vercel değil).
 - Supabase: yalnızca "Erzi Car Web" projesi (`faukymivrrpalwbbpxnv`). "Erzi yönetim" uygulamasının veritabanına asla dokunma.
-- Online ödeme yok, müşteri üyeliği yok: sepet → `create_order` RPC → WhatsApp (+90 539 339 8099), ödeme IBAN/Havale/EFT veya kapıda ödeme (+fark). Sitede banka bilgisi yok.
+- Online ödeme yok: sepet → `create_order(p_customer jsonb, p_items, p_payment)` RPC → WhatsApp (+90 539 339 8099), ödeme IBAN/Havale/EFT veya kapıda ödeme (+fark). Sitede banka bilgisi yok. Kart verisi asla toplanmaz/saklanmaz.
+- Müşteri üyeliği isteğe bağlıdır (misafir sipariş çalışmaya devam eder). Eski misafir siparişler e-posta/telefonla hesaba **otomatik bağlanmaz**.
 - İndirim iddiası (üstü çizili fiyat, “X TL indirim”) yalnızca kampanya `history_verified=true` iken gösterilir. “Türkiye'de tek” gibi doğrulanmamış iddiaları yazma; Diamond ifadelerini başka desenlere uygulama; Pirinç ürünleri Diamond yapma.
 - Sahte yorum, doğrulanmamış şirket bilgisi veya garanti vaadi yazma. Varsayılan dil Türkçe (`src/i18n`).
 - Gizli anahtarlar yalnızca `.env.local` / Netlify ortam değişkenlerinde; `.env*` git dışı (`.env.example` hariç).
@@ -16,7 +17,9 @@ Next.js 16 (App Router, `cacheComponents`) · TypeScript · Tailwind v4 · Supab
 
 ## Mimari notlar
 - Veri: `src/lib/data.ts` (`'use cache'` + `cacheTag`); panel yazımları `src/app/actions/admin.ts` içinde `requireAdmin()` + `updateTag`.
-- Yetki: `admins` tablosu (user_id) + RLS `is_admin()`; e-postaya değil kullanıcı kimliğine dayanır.
+- Yetki: `admins` tablosu (user_id) + RLS `is_admin()`; e-postaya değil kullanıcı kimliğine dayanır. Müşteri = `customers` satırı olan sıradan auth kullanıcısı; müşteri kendini admin yapamaz, `delete_my_account` adminleri reddeder.
+- Müşteri tabloları (0007–0010): `tr_districts` (81 il/973 ilçe, adres FK), `customers`, `customer_addresses`, `favorites`, `payments`; `orders.user_id`. Hepsi RLS ile yalnızca sahibine (ve admin'e) açık. `reviews` tetikleyicisi onayı, `user_id`, `verified_purchase` ve fotoğraf sahipliğini sunucuda belirler. Sipariş durumu (`status`) ile ödeme durumu (`payment_status` + `payments`) ayrıdır.
+- Müşteri oturumu: `src/lib/customer.ts` (`requireCustomer`, `safeNext`), işlemler `src/app/actions/account.ts`, e-posta bağlantıları `/auth/callback`. Favoriler: misafirde localStorage, üyede tablo (`src/lib/favorites.ts`). İl/ilçe: `src/lib/tr-locations.ts` (yerel veri, ücretli API yok).
 - `src/proxy.ts`: eski Wix `/product-page/*` → `legacy_slugs` ile 301; `/admin/*` oturum koruması.
 - Çalışma zamanı API'leri (params, searchParams, cookies, usePathname) `<Suspense>` içinde olmalı.
 - Tailwind özel sınıfları `@utility` ile (`globals.css`). Metin grisi `#6E6E73` (AA kontrast).
@@ -28,4 +31,5 @@ Next.js 16 (App Router, `cacheComponents`) · TypeScript · Tailwind v4 · Supab
 ## Komutlar (Windows'ta önce `$env:Path = "C:\Program Files\nodejs;" + $env:Path`)
 - `npm run dev` / `npm run build` / `npm run start`
 - Tip kontrolü: `npx next typegen; npx tsc --noEmit`
+- RLS testleri SQL ile: DO bloğunda geçici `auth.users` ekle → `set_config('request.jwt.claims', …)` + `set local role authenticated` → sonuçları diziye topla → `raise exception 'rollback'` (kayıt kalmaz). Sahte e-postayla gerçek kayıt formu gönderme.
 - Testler (build + start sonrası): `npx playwright test` — 375/390/430/768/1440 px; sipariş testi gerçek kayıt oluşturur, sonra silinmeli; spam sınırı nedeniyle aynı telefonla 10 dakikada en fazla 3 sipariş.

@@ -86,7 +86,10 @@ export type Review = {
   comment: string;
   created_at: string;
   product?: { slug: string; name: string } | null;
+  verified_purchase?: boolean;
+  photo_url?: string | null;
 };
+export type ReviewStats = { count: number; average: number; dist: Record<"1" | "2" | "3" | "4" | "5", number> };
 
 export type VehicleBrand = { id: string; slug: string; name: string; models: { id: string; slug: string; name: string; years: number[] }[] };
 
