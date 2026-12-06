@@ -68,7 +68,8 @@ export function Header({ categories }: { categories: NavCat[] }) {
             <Link href="/favoriler" aria-label="Favorilerim" className="hidden h-11 w-11 place-items-center rounded-full text-ink/80 hover:bg-black/[0.04] hover:text-ink sm:grid">
               <HeartIcon />
             </Link>
-            <Link href="/hesabim" aria-label="Hesabım" className="grid h-11 w-11 place-items-center rounded-full text-ink/80 hover:bg-black/[0.04] hover:text-ink">
+            {/* Mobilde Hesabım alt menüde; burada da gösterilirse 320 px'te başlık taşar. */}
+            <Link href="/hesabim" aria-label="Hesabım" className="hidden h-11 w-11 place-items-center rounded-full text-ink/80 hover:bg-black/[0.04] hover:text-ink md:grid">
               <UserIcon />
             </Link>
             <Link href="/sepet" aria-label={`Sepet, ${count} ürün`} className="relative grid h-11 w-11 place-items-center rounded-full text-ink/80 hover:bg-black/[0.04] hover:text-ink">
@@ -125,7 +126,7 @@ export function HeaderFallback() {
         </Link>
         <div className="-mr-2 flex items-center">
           <span className="grid h-11 w-11 place-items-center text-ink/80"><SearchIcon /></span>
-          <span className="grid h-11 w-11 place-items-center text-ink/80"><UserIcon /></span>
+          <span className="hidden h-11 w-11 place-items-center text-ink/80 md:grid"><UserIcon /></span>
           <Link href="/sepet" aria-label="Sepet" className="grid h-11 w-11 place-items-center text-ink/80"><BagIcon /></Link>
           <span className="grid h-11 w-11 place-items-center text-ink/80 lg:hidden"><MenuIcon /></span>
         </div>

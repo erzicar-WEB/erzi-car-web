@@ -66,7 +66,7 @@ export function SignupForm() {
   return (
     <form action={action} className="space-y-3">
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block"><span className="label">Ad</span><input name="first_name" required minLength={2} maxLength={60} autoComplete="given-name" className="input" /></label>
         <label className="block"><span className="label">Soyad</span><input name="last_name" required minLength={2} maxLength={60} autoComplete="family-name" className="input" /></label>
       </div>

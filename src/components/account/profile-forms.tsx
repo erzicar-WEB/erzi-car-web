@@ -9,7 +9,7 @@ export function ProfileForm({ initial, email }: { initial: { first_name: string;
   const [state, action, pending] = useActionState(updateProfile, null);
   return (
     <form action={action} className="max-w-[520px] space-y-3">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block"><span className="label">Ad</span><input name="first_name" defaultValue={initial.first_name} required minLength={2} maxLength={60} autoComplete="given-name" className="input" /></label>
         <label className="block"><span className="label">Soyad</span><input name="last_name" defaultValue={initial.last_name} required minLength={2} maxLength={60} autoComplete="family-name" className="input" /></label>
       </div>
@@ -69,7 +69,7 @@ export function AddressBook({ addresses, defaults }: { addresses: SavedAddress[]
     const set = (k: keyof AddressInput) => (e: React.ChangeEvent<HTMLInputElement>) => setEditing({ ...editing, [k]: e.target.value });
     return (
       <form onSubmit={save} className="max-w-[560px] space-y-3">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block"><span className="label">Adres başlığı</span><input required maxLength={40} className="input" value={editing.title} onChange={set("title")} placeholder="Ev, İş…" /></label>
           <label className="block"><span className="label">Telefon</span><input required type="tel" className="input" value={editing.phone} onChange={set("phone")} /></label>
         </div>
@@ -80,7 +80,7 @@ export function AddressBook({ addresses, defaults }: { addresses: SavedAddress[]
           Varsayılan teslimat adresi
         </label>
         <Notice state={msg} />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button disabled={pending} className="btn-primary h-11 px-7">{pending ? "Kaydediliyor…" : "Adresi kaydet"}</button>
           <button type="button" onClick={() => { setEditing(null); setMsg(null); }} className="btn-ghost h-11 px-5">Vazgeç</button>
         </div>
@@ -99,8 +99,8 @@ export function AddressBook({ addresses, defaults }: { addresses: SavedAddress[]
                 <p className="font-semibold">{a.title}</p>
                 {a.is_default ? <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[12px] font-semibold text-brand">Varsayılan</span> : null}
               </div>
-              <p className="mt-1">{a.full_name} · {a.phone}</p>
-              <p className="mt-1 text-ink/75">
+              <p className="mt-1 break-words">{a.full_name} · {a.phone}</p>
+              <p className="mt-1 break-words text-ink/75">
                 {a.neighborhood} Mah., {a.street}{a.building_no ? `, No: ${a.building_no}` : ""}{a.apartment_no ? `, D: ${a.apartment_no}` : ""}
                 <br />{a.district} / {a.city}
               </p>

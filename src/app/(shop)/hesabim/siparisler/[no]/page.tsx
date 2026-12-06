@@ -34,7 +34,7 @@ async function Detail(props: PageProps<"/hesabim/siparisler/[no]">) {
         </ol>
       )}
 
-      <div className="mt-8 grid gap-6 xl:grid-cols-[1fr_320px]">
+      <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section className="rounded-[var(--radius-card)] border border-line">
           <ul className="divide-y divide-line">
             {(o.order_items as Item[]).map((it) => (

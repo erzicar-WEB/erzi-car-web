@@ -16,7 +16,7 @@ export function AccountNav() {
   const path = usePathname();
   const active = (h: string) => (h === "/hesabim" ? path === h : path.startsWith(h));
   return (
-    <nav aria-label="Hesabım" className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:flex-col lg:gap-0.5 lg:px-0">
+    <nav aria-label="Hesabım" className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto overscroll-x-contain px-5 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
       {ITEMS.map((i) => (
         <Link
           key={i.href}

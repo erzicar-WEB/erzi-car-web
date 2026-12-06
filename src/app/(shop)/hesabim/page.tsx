@@ -15,7 +15,7 @@ async function Profile() {
   return (
     <>
       <h1 className="text-[28px] font-semibold tracking-tight sm:text-[34px]">Merhaba{c?.first_name ? `, ${c.first_name}` : ""}</h1>
-      <p className="mt-1 text-[15px] text-muted-2">{user.email}</p>
+      <p className="mt-1 text-[15px] break-all text-muted-2">{user.email}</p>
       {last ? (
         <Link href={`/hesabim/siparisler/${last.order_no}`} className="mt-6 flex items-center justify-between rounded-[var(--radius-card)] bg-surface p-4 text-[14.5px] hover:bg-[#ebebef]">
           <span>
