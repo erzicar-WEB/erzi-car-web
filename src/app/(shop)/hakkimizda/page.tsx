@@ -13,7 +13,7 @@ export default function AboutPage() {
     <>
       <section className="bg-surface">
         <div className="container-x flex flex-col items-center py-20 text-center sm:py-28">
-          <EagleMark className="h-16 w-16 text-ink" />
+          <EagleMark className="h-14 w-auto" />
           <p className="eyebrow mt-6">Hakkımızda</p>
           <h1 className="display-title mt-3 max-w-[16ch]">Erzi, kartal demek.</h1>
           <p className="mt-5 max-w-[46ch] text-[18px] leading-relaxed text-ink/70 sm:text-[21px]">

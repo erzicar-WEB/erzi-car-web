@@ -63,7 +63,7 @@ export function BannerManager({ rows }: { rows: Banner[] }) {
             <label className="block"><span className="label">Üst başlık (küçük)</span><input className="input" value={edit.eyebrow ?? ""} onChange={(e) => s("eyebrow", e.target.value)} /></label>
             <label className="block"><span className="label">Başlık</span><input required className="input" value={edit.title} onChange={(e) => s("title", e.target.value)} /></label>
             <label className="block"><span className="label">Alt metin</span><input className="input" value={edit.subtitle ?? ""} onChange={(e) => s("subtitle", e.target.value)} /></label>
-            <SingleImageField value={edit.image_url} onChange={(u) => s("image_url", u)} label="Arka plan görseli (hero için önerilen 2400×1400)" />
+            <SingleImageField value={edit.image_url} onChange={(u) => s("image_url", u)} label="Görsel (dikey 4:5 veya 2:3 önerilir; esnetilmez, kenarlardan en fazla ~%15 kırpılabilir)" />
             <div className="grid grid-cols-2 gap-2">
               <label className="block"><span className="label">Buton metni</span><input className="input" value={edit.cta_label ?? ""} onChange={(e) => s("cta_label", e.target.value)} /></label>
               <label className="block"><span className="label">Buton bağlantısı</span><input className="input" value={edit.cta_url ?? ""} onChange={(e) => s("cta_url", e.target.value)} placeholder="/urunler" /></label>
