@@ -1,0 +1,11 @@
+# Netlify — Next.js (OpenNext adaptörü Netlify tarafından otomatik kurulur, ek eklenti/ücretli servis gerekmez)
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+# Ortam değişkenleri (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_SITE_URL)
+# bu dosyaya YAZILMAZ: Netlify → Site configuration → Environment variables bölümünden girilir.
