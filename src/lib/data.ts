@@ -28,6 +28,7 @@ const DEFAULT_SETTINGS: Settings = {
   contact: { whatsapp: "905393398099", phone: "+90 539 339 8099", email: "erzicar@gmail.com", address: "", hours: "" },
   social: {},
   advantages: [],
+  videos: [],
   pricing: DEFAULT_PRICING,
   campaign: DEFAULT_CAMPAIGN,
 };

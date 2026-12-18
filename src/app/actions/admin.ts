@@ -399,7 +399,7 @@ export async function deleteBanner(id: string): Promise<R> {
   }
 }
 
-export async function saveSetting(key: "announcement" | "contact" | "social" | "advantages", value: unknown): Promise<R> {
+export async function saveSetting(key: "announcement" | "contact" | "social" | "advantages" | "videos", value: unknown): Promise<R> {
   try {
     const { db } = await requireAdmin();
     const { error } = await db.from("site_settings").upsert({ key, value, updated_at: new Date().toISOString() });

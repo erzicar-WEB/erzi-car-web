@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 import { Advantages } from "@/components/home/advantages";
-import { CategoryGrid } from "@/components/home/category-grid";
 import { Collections, CollectionsSkeleton } from "@/components/home/collections";
 import { Hero } from "@/components/home/hero";
+import { VideoStrip } from "@/components/home/video-strip";
 import { PromoBanners } from "@/components/home/promo-banners";
 import { ReviewsSection } from "@/components/home/reviews";
 import { WhatsAppCta } from "@/components/home/whatsapp-cta";
 import { Shelf, ShelfSkeleton } from "@/components/shop/shelf";
 import { VehicleFinder } from "@/components/shop/vehicle-finder";
-import { getBanners, getCategories, getReviews, getSettings, getShelf, getVehicleTree } from "@/lib/data";
+import { getBanners, getReviews, getSettings, getShelf, getVehicleTree } from "@/lib/data";
 import { SITE_URL } from "@/lib/supabase/env";
 
 async function Shelves() {
@@ -22,7 +22,7 @@ async function Shelves() {
 }
 
 export default async function HomePage() {
-  const [banners, categories, brands, settings, reviews] = await Promise.all([getBanners(), getCategories(), getVehicleTree(), getSettings(), getReviews()]);
+  const [banners, brands, settings, reviews] = await Promise.all([getBanners(), getVehicleTree(), getSettings(), getReviews()]);
   const hero = banners.find((b) => b.placement === "hero");
   const promos = banners.filter((b) => b.placement === "promo");
 
@@ -56,7 +56,7 @@ export default async function HomePage() {
         <Collections />
       </Suspense>
 
-      <CategoryGrid categories={categories} />
+      <VideoStrip videos={Array.isArray(settings.videos) ? settings.videos.filter((v) => v?.url) : []} />
 
       <Suspense fallback={<ShelfSkeleton />}>
         <Shelves />
