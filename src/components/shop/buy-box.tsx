@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { cart } from "@/lib/cart";
 import { formatPrice, isInStock } from "@/lib/format";
-import { COLOR_HEX, COLOR_LABEL, HEEL_LABEL, MAT_LABEL, PATTERN_LABEL, unitPrice, type Color, type Heel, type MatType } from "@/lib/pricing";
+import { COLOR_HEX, COLOR_LABEL, HEEL_LABEL, MAT_LABEL, PATTERN_LABEL, unitPrice, type Color, type Heel, type MatType, pickupDiscount } from "@/lib/pricing";
 import type { Product } from "@/lib/types";
 import { orderMessage, whatsappUrl } from "@/lib/whatsapp";
 import { CheckIcon, MinusIcon, PlusIcon, WhatsAppIcon } from "../ui/icons";
@@ -53,9 +53,9 @@ export function BuyBox({ product, whatsapp, siteUrl }: { product: Product; whats
     whatsapp,
     orderMessage({
       lines: [{ vehicle: vehicleOf(product), name: product.name, pattern: product.pattern, color: sel.color, heel, mat: sel.mat, quantity: qty, url }],
-      payment: null,
+      delivery: null,
       productTotal: u.price * qty,
-      codFee: 0,
+      pickupDiscount: 0,
       total: u.price * qty,
     })
   );
@@ -77,7 +77,7 @@ export function BuyBox({ product, whatsapp, siteUrl }: { product: Product; whats
   return (
     <div>
       <PriceTag normal={u.normal} discount={u.discount} size="lg" />
-      <p className="mt-1 text-[14px] text-muted">Kargo ücretsiz · Kapıda ödeme +{formatPrice(pricing.cod_fee)}</p>
+      <p className="mt-1 text-[14px] text-muted">Kargo ücretsiz · Depodan teslimde {formatPrice(pickupDiscount(pricing))} indirim</p>
       <p className={`mt-2 flex items-center gap-1.5 text-[14px] font-medium ${available ? "text-ok" : "text-sale"}`}>
         <span className={`h-2 w-2 rounded-full ${available ? "bg-ok" : "bg-sale"}`} />
         {!available ? "Tükendi" : product.stock != null && product.stock <= 5 ? `Stokta · son ${product.stock} adet` : "Stokta"}

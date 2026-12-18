@@ -1,5 +1,5 @@
 import { formatPrice } from "./format";
-import { COLOR_LABEL, HEEL_LABEL, MAT_LABEL, PATTERN_LABEL, PAYMENT_LABEL, type Color, type Heel, type MatType, type Pattern, type Payment } from "./pricing";
+import { COLOR_LABEL, DELIVERY_LABEL, HEEL_LABEL, MAT_LABEL, PATTERN_LABEL, type Color, type Delivery, type Heel, type MatType, type Pattern } from "./pricing";
 
 export function whatsappUrl(number: string, text?: string) {
   const n = number.replace(/\D/g, "");
@@ -21,10 +21,12 @@ export type MessageLine = {
 export function orderMessage(o: {
   orderNo?: string | null;
   lines: MessageLine[];
-  payment: Payment | null;
+  delivery: Delivery | null;
   productTotal: number;
-  codFee: number;
+  pickupDiscount: number;
   total: number;
+  /** Depodan teslimde depo adresi ve harita bağlantısı mesaja eklenir. */
+  pickup?: { address: string; maps: string };
 }) {
   const one = (l: MessageLine) => [
     `Araç: ${l.vehicle}`,
@@ -44,12 +46,26 @@ export function orderMessage(o: {
     "",
     blocks.join("\n\n"),
     "",
-    `Ödeme yöntemi: ${o.payment ? (o.payment === "iban" ? "IBAN" : PAYMENT_LABEL.kapida) : "Belirtilecek"}`,
+    "Ödeme yöntemi: Havale / EFT",
+    `Teslimat: ${o.delivery ? DELIVERY_LABEL[o.delivery] : "Belirtilecek"}`,
     `Ürün toplamı: ${formatPrice(o.productTotal)}`,
-    `Kapıda ödeme farkı: ${formatPrice(o.codFee)}`,
-    "Kargo: Ücretsiz",
+    ...(o.delivery === "depo" ? [`Depodan teslim indirimi: -${formatPrice(o.pickupDiscount)}`] : ["Kargo: Ücretsiz"]),
     `Genel toplam: ${formatPrice(o.total)}`,
     "",
+    ...(o.delivery === "depo" && o.pickup ? [`Depo adresi: ${o.pickup.address}`, ...(o.pickup.maps ? [`Konum: ${o.pickup.maps}`] : []), ""] : []),
     `Sipariş bağlantısı veya ürün bağlantısı: ${links.join(" , ")}`,
+  ].join("\n");
+}
+
+/** Yönetici → müşteri: sipariş numarası, tutar ve (depodan teslimde) depo konumu. */
+export function customerMessage(o: { name: string; orderNo: string; total: number; delivery: Delivery; pickup?: { address: string; maps: string } }) {
+  return [
+    `Merhaba ${o.name.split(" ")[0]}, ERZİ Oto Aksesuar'dan yazıyoruz.`,
+    `${o.orderNo} numaralı siparişiniz alındı. Tutar: ${formatPrice(o.total)} (Havale / EFT).`,
+    ...(o.delivery === "depo" && o.pickup
+      ? ["", "Siparişinizi depomuzdan teslim alabilirsiniz.", `Adres: ${o.pickup.address}`, ...(o.pickup.maps ? [`Konum: ${o.pickup.maps}`] : [])]
+      : ["", "Siparişiniz kargoya verildiğinde bilgilendireceğiz."]),
+    "",
+    "Sorularınız için bu numaradan bize yazabilirsiniz.",
   ].join("\n");
 }

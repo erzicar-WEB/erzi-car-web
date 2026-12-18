@@ -19,7 +19,7 @@ export function HeroOffer({ dark }: { dark?: boolean }) {
           {campaign.name}{end ? ` · ${end}’a kadar` : ""}
         </p>
       ) : null}
-      <p className={`mt-1 text-[14px] ${dark ? "text-white/70" : "text-muted"}`}>Ücretsiz kargo · Kapıda ödeme seçeneği</p>
+      <p className={`mt-1 text-[14px] ${dark ? "text-white/70" : "text-muted"}`}>Ücretsiz kargo · Depodan teslimde indirim</p>
     </div>
   );
 }
@@ -29,6 +29,6 @@ export function AnnouncementText({ fallback }: { fallback: string }) {
   const { campaign, active, showDiscount, pricing, now } = usePricing();
   const end = endLabel(campaign.ends_at);
   const from = startingPrice({ custom_price: null }, pricing, campaign, now).price;
-  const text = active && showDiscount ? `${campaign.name}${end ? ` · ${end}’a kadar` : ""} · Ücretsiz kargo` : fallback || `${formatPrice(from)}’den başlayan fiyatlarla · Ücretsiz kargo · Kapıda ödeme`;
+  const text = active && showDiscount ? `${campaign.name}${end ? ` · ${end}’a kadar` : ""} · Ücretsiz kargo` : fallback || `${formatPrice(from)}’den başlayan fiyatlarla · Ücretsiz kargo`;
   return <span className="line-clamp-1" suppressHydrationWarning>{text}</span>;
 }

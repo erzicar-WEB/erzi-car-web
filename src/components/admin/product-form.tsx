@@ -236,7 +236,7 @@ export function ProductForm({ initial, categories, brands, pricing }: { initial:
             </Field>
             <p className="text-[13px] text-muted">
               {p.pattern ? (
-                <>Standart: {formatPrice(base)}{p.heels.includes("metal") ? ` · Metal: ${formatPrice(base + pricing.metal_add)}` : ""}{p.mat_types.includes("halili") ? ` · Halılı: ${formatPrice(pricing.carpet)}` : ""} (kampanya ve kapıda ödeme farkı hariç)</>
+                <>Standart: {formatPrice(base)}{p.heels.includes("metal") ? ` · Metal: ${formatPrice(base + pricing.metal_add)}` : ""}{p.mat_types.includes("halili") ? ` · Halılı: ${formatPrice(pricing.carpet)}` : ""} (kampanya hariç)</>
               ) : "Desen seçilmeden fiyat oluşmaz."}
             </p>
             <Field label="Stok adedi">

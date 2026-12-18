@@ -19,7 +19,8 @@ export default async function SettingsPage() {
             { k: "whatsapp", label: "WhatsApp numarası (ülke koduyla, ör. 905393398099)" },
             { k: "phone", label: "Telefon (görünen)" },
             { k: "email", label: "E-posta" },
-            { k: "address", label: "Adres", type: "textarea" },
+            { k: "address", label: "Adres (depodan teslimde müşteriye gösterilir)", type: "textarea" },
+            { k: "maps_url", label: "Depo konumu – Google Maps bağlantısı (isteğe bağlı; boşsa adresle aranır)" },
             { k: "hours", label: "Çalışma saatleri (satırları · ile ayırın)" },
           ]}
         />

@@ -13,7 +13,7 @@ export default async function Orders(props: PageProps<"/admin/siparisler">) {
   const tahsilat = typeof sp.tahsilat === "string" ? sp.tahsilat : "";
   const uye = sp.uye === "1";
   const { db } = await requireAdmin();
-  let query = db.from("orders").select("id, order_no, customer_name, phone, city, total, status, payment_method, payment_status, created_at").order("created_at", { ascending: false }).limit(300);
+  let query = db.from("orders").select("*").order("created_at", { ascending: false }).limit(300);
   if (durum) query = query.eq("status", durum);
   if (uye) query = query.not("user_id", "is", null);
   if (odeme === "iban" || odeme === "kapida") query = query.eq("payment_method", odeme);
@@ -34,7 +34,7 @@ export default async function Orders(props: PageProps<"/admin/siparisler">) {
         <select name="odeme" defaultValue={odeme} className="input h-11 w-auto">
           <option value="">Tüm ödeme yöntemleri</option>
           <option value="iban">IBAN / Havale / EFT</option>
-          <option value="kapida">Kapıda ödeme</option>
+          <option value="kapida">Kapıda ödeme (eski)</option>
         </select>
         <select name="tahsilat" defaultValue={tahsilat} className="input h-11 w-auto">
           <option value="">Tüm ödeme durumları</option>
@@ -55,7 +55,7 @@ export default async function Orders(props: PageProps<"/admin/siparisler">) {
                 <span className="text-[14.5px] font-semibold">{o.order_no}</span>
                 <span className="order-3 col-span-2 text-[14px] sm:order-none sm:col-span-1">{o.customer_name} <span className="text-muted">· {o.city}</span></span>
                 <span className="hidden text-[13px] text-muted sm:block">{formatDate(o.created_at)}</span>
-                <span className="text-right text-[14.5px] font-semibold sm:text-left">{formatPrice(o.total)}<span className="block text-[11.5px] font-normal text-muted">{o.payment_method === "kapida" ? "Kapıda" : "IBAN"} · {PAY_STATUS[o.payment_status as string] ?? "—"}</span></span>
+                <span className="text-right text-[14.5px] font-semibold sm:text-left">{formatPrice(o.total)}<span className="block text-[11.5px] font-normal text-muted">{o.delivery_method === "depo" ? "Depodan" : o.payment_method === "kapida" ? "Kapıda" : "Havale"} · {PAY_STATUS[o.payment_status as string] ?? "—"}</span></span>
                 <span className="hidden sm:block"><StatusBadge status={o.status} /></span>
               </Link>
             </li>

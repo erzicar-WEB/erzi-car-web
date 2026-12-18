@@ -11,7 +11,7 @@ const fromLocal = (v: string) => (v ? `${v}:00+03:00` : null);
 
 export function PricingForm({ pricing, campaign }: { pricing: PricingSettings; campaign: CampaignSettings }) {
   const router = useRouter();
-  const [p, setP] = useState({ standard: String(pricing.standard), metal_add: String(pricing.metal_add), carpet: String(pricing.carpet), cod_fee: String(pricing.cod_fee) });
+  const [p, setP] = useState({ standard: String(pricing.standard), metal_add: String(pricing.metal_add), carpet: String(pricing.carpet), cod_fee: String(pricing.cod_fee), pickup_discount: String(pricing.pickup_discount ?? 150) });
   const [c, setC] = useState({ ...campaign, amount: String(campaign.amount), starts_at: toLocal(campaign.starts_at), ends_at: toLocal(campaign.ends_at) });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -42,7 +42,7 @@ export function PricingForm({ pricing, campaign }: { pricing: PricingSettings; c
             ["standard", "Standart set (₺)"],
             ["metal_add", "Metal topuk farkı (₺)"],
             ["carpet", "Halılı set (₺, metal topuk dahil)"],
-            ["cod_fee", "Kapıda ödeme farkı (₺ / set)"],
+            ["pickup_discount", "Depodan teslim indirimi (₺ / sipariş)"],
           ] as const).map(([k, label]) => (
             <label key={k} className="block">
               <span className="label">{label}</span>
@@ -60,7 +60,7 @@ export function PricingForm({ pricing, campaign }: { pricing: PricingSettings; c
           <h2 className="text-[16px] font-semibold">Kampanya</h2>
           <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${live ? "bg-[#e6f6ea] text-ok" : "bg-surface text-muted"}`}>{live ? "Şu anda geçerli" : "Geçerli değil"}</span>
         </div>
-        <p className="mt-1 text-[13px] text-muted">Bitiş tarihinde fiyatlar otomatik olarak normale döner. Kapıda ödeme farkı kampanyadan etkilenmez.</p>
+        <p className="mt-1 text-[13px] text-muted">Bitiş tarihinde fiyatlar otomatik olarak normale döner.</p>
         <div className="mt-4 space-y-3">
           <label className="block"><span className="label">Kampanya adı</span><input className="input" value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} /></label>
           <label className="block"><span className="label">İndirim tutarı (₺ / set)</span><input inputMode="numeric" className="input" value={c.amount} onChange={(e) => setC({ ...c, amount: e.target.value.replace(/\D/g, "") })} /></label>
@@ -86,12 +86,12 @@ export function PricingForm({ pricing, campaign }: { pricing: PricingSettings; c
         <h2 className="text-[16px] font-semibold">Önizleme (1 set)</h2>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[520px] text-[14px]">
-            <thead className="text-left text-[12.5px] text-muted"><tr><th className="py-2">Tip</th><th>Normal</th><th>Kampanya</th><th>IBAN</th><th>Kapıda ödeme</th></tr></thead>
+            <thead className="text-left text-[12.5px] text-muted"><tr><th className="py-2">Tip</th><th>Normal</th><th>Kampanya</th><th>Kargo ile</th><th>Depodan (1 set)</th></tr></thead>
             <tbody className="divide-y divide-line">
               {ex.map(([label, normal]) => {
                 const now = live ? Math.max(0, normal - Math.min(disc, normal)) : normal;
                 return (
-                  <tr key={label}><td className="py-2">{label}</td><td>{formatPrice(normal)}</td><td>{live ? formatPrice(now) : "—"}</td><td>{formatPrice(now)}</td><td>{formatPrice(now + n(p.cod_fee))}</td></tr>
+                  <tr key={label}><td className="py-2">{label}</td><td>{formatPrice(normal)}</td><td>{live ? formatPrice(now) : "—"}</td><td>{formatPrice(now)}</td><td>{formatPrice(Math.max(0, now - n(p.pickup_discount)))}</td></tr>
                 );
               })}
             </tbody>

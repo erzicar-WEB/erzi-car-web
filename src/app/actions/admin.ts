@@ -213,13 +213,13 @@ export async function quickUpdateProduct(id: string, patch: { custom_price?: num
 }
 
 // ───────────── Fiyat & Kampanya (merkezi kurallar: site_settings 'pricing' / 'campaign') ─────────────
-export async function savePricing(v: { standard: number | string; metal_add: number | string; carpet: number | string; cod_fee: number | string }): Promise<R> {
+export async function savePricing(v: { standard: number | string; metal_add: number | string; carpet: number | string; cod_fee: number | string; pickup_discount?: number | string }): Promise<R> {
   try {
     const { db } = await requireAdmin();
-    const value = { standard: num(v.standard), metal_add: num(v.metal_add), carpet: num(v.carpet), cod_fee: num(v.cod_fee) };
+    const value = { standard: num(v.standard), metal_add: num(v.metal_add), carpet: num(v.carpet), cod_fee: num(v.cod_fee), pickup_discount: num(v.pickup_discount ?? 150) };
     if (!value.standard || value.standard < 100) return { ok: false, error: "Standart fiyat geçersiz" };
     if (!value.carpet || value.carpet < 100) return { ok: false, error: "Halılı fiyat geçersiz" };
-    if (value.metal_add === null || value.metal_add < 0 || value.cod_fee === null || value.cod_fee < 0) return { ok: false, error: "Farklar 0 veya daha büyük olmalı" };
+    if (value.metal_add === null || value.metal_add < 0 || value.cod_fee === null || value.cod_fee < 0 || value.pickup_discount === null || value.pickup_discount < 0) return { ok: false, error: "Farklar 0 veya daha büyük olmalı" };
     // Ürün fiyatları veritabanı tetikleyicisiyle (settings_reprice_trigger) yeniden hesaplanır.
     const { error } = await db.from("site_settings").upsert({ key: "pricing", value, updated_at: new Date().toISOString() });
     if (error) throw error;

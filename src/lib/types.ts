@@ -98,7 +98,7 @@ export type HomeVideo = { url: string; title?: string };
 export type Settings = {
   cached_at?: number;
   announcement: { enabled: boolean; text: string; url?: string };
-  contact: { whatsapp: string; phone: string; email: string; address: string; hours: string };
+  contact: { whatsapp: string; phone: string; email: string; address: string; hours: string; maps_url?: string };
   social: { instagram?: string; tiktok?: string; youtube?: string };
   advantages: { icon: string; title: string; text: string }[];
   videos: HomeVideo[];

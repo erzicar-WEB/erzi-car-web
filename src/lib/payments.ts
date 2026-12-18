@@ -1,4 +1,4 @@
-// Ödeme sağlayıcı soyutlaması. Bugün yalnızca manuel yöntemler (IBAN/Havale/EFT, kapıda ödeme) etkin.
+// Ödeme sağlayıcı soyutlaması. Yeni siparişlerde yalnızca IBAN / Havale / EFT; "cod" eski siparişler için.
 // İleride iyzico/PayTR eklenirken:
 //  • Kart verisi asla bu siteden geçmez/saklanmaz; sağlayıcının barındırdığı ödeme sayfası veya iframe kullanılır.
 //  • Gizli anahtarlar yalnızca sunucu ortam değişkeninde tutulur (NEXT_PUBLIC_ önekiyle değil).

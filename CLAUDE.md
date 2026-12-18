@@ -8,7 +8,7 @@ Next.js 16 (App Router, `cacheComponents`) · TypeScript · Tailwind v4 · Supab
 - Basit, hızlı, premium, güvenli. Kullanıcı onayı olmadan yeni özellik, ücretli servis veya abonelik ekleme.
 - Canlı alan adını/DNS'i onay olmadan değiştirme. Hosting Netlify (Vercel değil).
 - Supabase: yalnızca "Erzi Car Web" projesi (`faukymivrrpalwbbpxnv`). "Erzi yönetim" uygulamasının veritabanına asla dokunma.
-- Online ödeme yok: sepet → `create_order(p_customer jsonb, p_items, p_payment)` RPC → WhatsApp (+90 539 339 8099), ödeme IBAN/Havale/EFT veya kapıda ödeme (+fark). Sitede banka bilgisi yok. Kart verisi asla toplanmaz/saklanmaz.
+- Online ödeme yok: sepet → `create_order(p_customer jsonb, p_items, p_payment, p_delivery)` RPC (0014) → WhatsApp (+90 539 339 8099). Ödeme yalnızca IBAN/Havale/EFT (kapıda ödeme kaldırıldı; eski siparişlerde `kapida` kalabilir). Teslimat: `kargo` (ücretsiz) veya `depo` (sipariş başına `pricing.pickup_discount`, varsayılan 150 TL). Depo konumu: `contact.address` / `contact.maps_url`. Sitede banka bilgisi yok. Kart verisi asla toplanmaz/saklanmaz.
 - Müşteri üyeliği isteğe bağlıdır (misafir sipariş çalışmaya devam eder). Eski misafir siparişler e-posta/telefonla hesaba **otomatik bağlanmaz**.
 - İndirim iddiası (üstü çizili fiyat, “X TL indirim”) yalnızca kampanya `history_verified=true` iken gösterilir. “Türkiye'de tek” gibi doğrulanmamış iddiaları yazma; Diamond ifadelerini başka desenlere uygulama; Pirinç ürünleri Diamond yapma.
 - Sahte yorum, doğrulanmamış şirket bilgisi veya garanti vaadi yazma. Varsayılan dil Türkçe (`src/i18n`).
